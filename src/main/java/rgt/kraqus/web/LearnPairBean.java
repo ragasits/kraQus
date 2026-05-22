@@ -13,6 +13,7 @@ import java.io.UncheckedIOException;
 import java.util.List;
 import org.primefaces.model.DefaultStreamedContent;
 import org.primefaces.model.StreamedContent;
+import rgt.kraqus.MyException;
 import rgt.kraqus.learn.LearnPairDTO;
 import rgt.kraqus.learn.LearnPairService;
 import rgt.kraqus.learn.LearnService;
@@ -31,8 +32,8 @@ public class LearnPairBean {
 
     private static final long serialVersionUID = 1L;
 
-    private Integer minProfit = 2;
-    private Integer scope = 1000;
+    private Integer minProfit = 1;
+    private Integer scope = 18;
     private String profitThisYear;
     private String profitLastYear;
 
@@ -119,7 +120,11 @@ public class LearnPairBean {
      */
     public void onSaveLearn() {
         if (this.selectedLearnName != null) {
-            this.addInfoMsg(this.learnPairService.saveLearn(selectedLearnName));
+            try {
+                this.addInfoMsg(this.learnPairService.saveLearn(selectedLearnName));
+            } catch (MyException ex) {
+                this.addErrorMsg(ex.getMessage());
+            }
         } else {
             this.addMsg("Mising selected learnName");
         }

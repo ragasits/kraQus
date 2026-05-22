@@ -9,6 +9,7 @@ import static com.mongodb.client.model.Filters.lte;
 import static com.mongodb.client.model.Filters.ne;
 
 import com.mongodb.client.model.Sorts;
+import io.quarkus.logging.Log;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -16,6 +17,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.Calendar;
 import rgt.kraqus.MyConfig;
+import rgt.kraqus.MyException;
 import rgt.kraqus.calc.CandleDTO;
 import rgt.kraqus.calc.CandleService;
 
@@ -220,6 +222,10 @@ public class LearnService {
                 .sort(Sorts.ascending(STARTDATE))
                 .first();
 
+        if (learn == null) {
+            return null;
+        }
+
         return learn.getStartDate();
 
     }
@@ -326,8 +332,14 @@ public class LearnService {
      *
      * @param dto
      */
-    public void add(LearnDTO dto) {
-        config.getLearnColl().insertOne(dto);
+    public void add(LearnDTO dto) throws MyException {
+        try {
+            config.getLearnColl().insertOne(dto);
+        } catch (com.mongodb.MongoWriteException e) {
+            String s = "MongoWriteException: "+dto.toString();
+            Log.error(s);
+            throw new MyException(s, e);
+        }
     }
 
     /**

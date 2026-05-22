@@ -9,6 +9,7 @@ import jakarta.faces.context.FacesContext;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import org.bson.types.ObjectId;
+import rgt.kraqus.MyException;
 import rgt.kraqus.calc.CandleDTO;
 import rgt.kraqus.calc.CandleService;
 import rgt.kraqus.learn.LearnDTO;
@@ -24,10 +25,10 @@ import rgt.kraqus.learn.LearnService;
 public class CandleBean implements Serializable {
 
     private static final long serialVersionUID = 1L;
-    
+
     @Inject
     private LearnService learnService;
-    
+
     @Inject
     private CandleService candleService;
 
@@ -49,7 +50,6 @@ public class CandleBean implements Serializable {
         return candleService.get(new ObjectId(selectedIdHexa));
     }
 
-    
     public Date getSelectedDate() {
         if (selectedDate != null) {
             return (Date) selectedDate.clone();
@@ -146,7 +146,11 @@ public class CandleBean implements Serializable {
         learnDetail.setStartDate(this.getDetail().getStartDate());
         learnDetail.setTrade(trade);
         learnDetail.setClose(this.getDetail().getClose());
-        this.learnService.add(learnDetail);
+        try {
+            this.learnService.add(learnDetail);
+        } catch (MyException ex) {
+            this.addErrMsg(ex.getMessage());
+        }
     }
 
     /**
@@ -154,7 +158,11 @@ public class CandleBean implements Serializable {
      */
     public void onSaveLearn() {
         if (this.insertLearn) {
-            learnService.add(learnDetail);
+            try {
+                learnService.add(learnDetail);
+            } catch (MyException ex) {
+                this.addErrMsg(ex.getMessage());
+            }
         } else {
             learnDetail.setClose(this.getDetail().getClose());
             learnService.update(learnDetail);
@@ -213,5 +221,4 @@ public class CandleBean implements Serializable {
     public void setSelectedLearn(String selectedLearn) {
         this.selectedLearn = selectedLearn;
     }
-
 }

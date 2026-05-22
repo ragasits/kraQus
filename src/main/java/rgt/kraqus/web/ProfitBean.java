@@ -77,6 +77,9 @@ public class ProfitBean implements Serializable {
         }
         
         String learnName = this.detail.getLearnName();
+        if (learnName == null || learnName.isBlank()) {
+            return;
+        }
 
         this.detail.setBuyDate(learnService.getThisYearBuy(learnName, year));
         this.detail.setSellDate(learnService.getThisYearSell(learnName));

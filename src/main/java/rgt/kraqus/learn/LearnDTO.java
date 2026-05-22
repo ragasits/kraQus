@@ -79,4 +79,9 @@ public class LearnDTO {
     public boolean isSell() {
         return this.getTrade().equals("sell");
     }
+
+    @Override
+    public String toString() {
+        return "LearnDTO{" + "id=" + id + ", name=" + name + ", startDate=" + startDate + ", trade=" + trade + ", close=" + close + ", chkMessage=" + chkMessage + '}';
+    }
 }

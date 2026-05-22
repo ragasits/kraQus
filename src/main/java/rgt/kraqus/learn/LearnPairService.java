@@ -4,23 +4,25 @@ import com.mongodb.BasicDBObject;
 import static com.mongodb.client.model.Filters.and;
 import static com.mongodb.client.model.Filters.eq;
 import com.mongodb.client.model.Sorts;
+import com.mongodb.client.model.Updates;
 import static com.mongodb.client.model.Filters.gt;
 import static com.mongodb.client.model.Filters.gte;
 import static com.mongodb.client.model.Filters.lte;
+import static com.mongodb.client.model.Filters.ne;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
-import java.util.StringTokenizer;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
-import org.primefaces.component.knob.KnobBase;
 import rgt.kraqus.MyConfig;
+import rgt.kraqus.MyException;
 import rgt.kraqus.calc.CandleDTO;
 import rgt.kraqus.calc.CandleService;
-import weka.core.Attribute;
 import weka.core.DenseInstance;
 import weka.core.Instances;
 
@@ -30,9 +32,11 @@ import weka.core.Instances;
  * @author rgt
  */
 @ApplicationScoped
+
 public class LearnPairService {
 
     private static final String BUYDATE = "buyDate";
+    private static final String SELLDATE = "sellDate";
     private static final String PROFIT = "profit";
 
     private final AtomicBoolean isExecuting = new AtomicBoolean(false);
@@ -82,6 +86,13 @@ public class LearnPairService {
         return config.getLearnPairlColl()
                 .find(gt(BUYDATE, buytDate))
                 .sort(Sorts.ascending(BUYDATE))
+                .into(new ArrayList<>());
+    }
+
+    public List<LearnPairDTO> getBySellDate(Date sellDate) {
+        return config.getLearnPairlColl()
+                .find(gt(SELLDATE, sellDate))
+                .sort(Sorts.ascending(SELLDATE))
                 .into(new ArrayList<>());
     }
 
@@ -151,44 +162,104 @@ public class LearnPairService {
     }
 
     /**
-     * We're looking for the bests buy-sell items without overlap
+     * Entry point for best-learn processing. Guarantees only a single execution
+     * at a time and delegates to the unique filtering routine.
      */
     public void bestLearns() {
-
         if (isExecuting.compareAndSet(false, true)) {
             try {
-                LearnPairDTO pair = this.getFirst();
-
-                while (pair != null) {
-
-                    Log.debug("first:" + pair.getBuyDate() + "-" + pair.getSellDate());
-
-                    //Get the overlaps
-                    LearnPairDTO overlap = config.getLearnPairlColl()
-                            .find(and(gte(BUYDATE, pair.getBuyDate()), lte(BUYDATE, pair.getSellDate())))
-                            .sort(Sorts.descending(PROFIT))
-                            .first();
-
-                    Log.debug("overlap:" + overlap.getBuyDate() + "-" + overlap.getSellDate());
-
-                    if (overlap != null) {
-                        overlap.setLearn(true);
-                        this.update(overlap);
-
-                        pair = this.getFirstAfter(overlap.getSellDate());
-                    } else {
-                        pair = null;
-                    }
-
-                }
+                Log.info("Start: bestLearns");
+                this.bestLearnUnique();
+                this.bestLearnOverlap();
             } finally {
                 isExecuting.set(false);
             }
-
         } else {
             Log.info("Method already executing: generate");
         }
+    }
 
+    /**
+     * Scans the entire learn-pair list and flags any entry whose buy date
+     * matches the sell date of another entry. The process runs in three stages:
+     * <ol>
+     * <li>Fetch every learn pair ordered by buy date.</li>
+     * <li>Reset previously marked {@link LearnPairType#NotUnique} records to
+     * {@link LearnPairType#Default}.</li>
+     * <li>Build an index of sell dates and, for each pair, mark it as
+     * {@code NotUnique} if another record sells at the same instant that it
+     * intends to buy.</li>
+     * </ol>
+     * Only records with a real counterpart are updated, minimizing writes and
+     * keeping the evaluation deterministic across runs.
+     */
+    private void bestLearnUnique() {
+
+        List<LearnPairDTO> pairList = this.get();
+
+        if (pairList.size() < 2) {
+            Log.debug("bestLearnUnique: not enough learn pairs to evaluate");
+            return;
+        }
+
+        // Reset previously flagged duplicates so we can re-evaluate from scratch.
+        config.getLearnPairlColl().updateMany(
+                eq("type", LearnPairType.NotUnique),
+                Updates.set("type", LearnPairType.Default));
+
+        // Index sell dates so we can quickly find matches for a given buy date.
+        Set<Long> sellDateIndex = new HashSet<>();
+        for (LearnPairDTO pair : pairList) {
+            Date sellDate = pair.getSellDate();
+            if (sellDate != null) {
+                sellDateIndex.add(sellDate.getTime());
+            }
+        }
+
+        for (LearnPairDTO current : pairList) {
+            Date buyDate = current.getBuyDate();
+            boolean hasMatchingSellDate = false;
+
+            if (buyDate != null && sellDateIndex.contains(buyDate.getTime())) {
+                current.setType(LearnPairType.NotUnique);
+                this.update(current);
+            }
+        }
+    }
+
+    /**
+     * We're looking for the bests buy-sell items without overlap
+     */
+    private void bestLearnOverlap() {
+
+        try {
+            LearnPairDTO pair = this.getFirst();
+
+            while (pair != null) {
+
+                Log.debug("first:" + pair.getBuyDate() + "-" + pair.getSellDate());
+
+                //Get the overlaps
+                LearnPairDTO overlap = config.getLearnPairlColl()
+                        .find(and(gte(BUYDATE, pair.getBuyDate()), lte(BUYDATE, pair.getSellDate()), ne("type", LearnPairType.NotUnique)))
+                        .sort(Sorts.descending(PROFIT))
+                        .first();
+
+                if (overlap != null) {
+                    Log.debug("overlap:" + overlap.getBuyDate() + "-" + overlap.getSellDate());
+
+                    overlap.setType(LearnPairType.Learn);
+                    this.update(overlap);
+
+                    pair = this.getFirstAfter(overlap.getSellDate());
+                } else {
+                    pair = null;
+                }
+
+            }
+        } finally {
+            isExecuting.set(false);
+        }
     }
 
     /**
@@ -240,6 +311,7 @@ public class LearnPairService {
                         learnPair.setSellDate(maxDate);
                         learnPair.setSellClose(maxClose);
                         learnPair.setProfit(maxProfit);
+                        learnPair.setType(LearnPairType.Default);
 
                         this.add(learnPair);
                     }
@@ -262,7 +334,7 @@ public class LearnPairService {
      * @param learnName
      * @return
      */
-    public String saveLearn(String learnName) {
+    public String saveLearn(String learnName) throws MyException {
 
         //Delete the existing learns
         learnService.delete(learnName);

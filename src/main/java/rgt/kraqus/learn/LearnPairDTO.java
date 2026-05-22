@@ -25,7 +25,7 @@ public class LearnPairDTO {
     private BigDecimal profit;
     private BigDecimal minProfit;
 
-    private boolean learn = false;
+    private LearnPairType type;
 
     public LearnPairDTO() {
     }
@@ -80,7 +80,7 @@ public class LearnPairDTO {
         instance.setValue(instances.attribute("profit"), this.getProfit().doubleValue());
         instance.setValue(instances.attribute("minProfit"), this.getMinProfit().doubleValue());
 
-        instance.setValue(instances.attribute("learn"), Boolean.toString(this.isLearn()));
+        instance.setValue(instances.attribute("type"), this.getType().toString());
 
         return instance;
     }
@@ -141,11 +141,18 @@ public class LearnPairDTO {
         this.minProfit = minProfit;
     }
 
-    public boolean isLearn() {
-        return learn;
+    public LearnPairType getType() {
+        return type;
     }
 
-    public void setLearn(boolean learn) {
-        this.learn = learn;
+    public void setType(LearnPairType type) {
+        this.type = type;
     }
+
+    @Override
+    public String toString() {
+        return "LearnPairDTO{" + "id=" + id + ", buyDate=" + buyDate + ", buyClose=" + buyClose + ", sellDate=" + sellDate + ", sellClose=" + sellClose + ", profit=" + profit + ", minProfit=" + minProfit + ", type=" + type + '}';
+    }
+    
+    
 }

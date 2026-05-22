@@ -1,0 +1,51 @@
+# .goosehints
+
+## Project
+- Name: kraQus
+- Stack: Java 11+, Maven, Quarkus, MongoDB, WEKA
+- Purpose: Financial trading analysis, indicator calculation, ML signal generation, and strategy profit simulation.
+
+## Working Preferences
+- Read before editing; prefer minimal, targeted changes.
+- Keep existing package/module boundaries (`calc`, `learn`, `model`, `profit`, `web`, etc.).
+- Favor small iterative commits and clear summaries of what changed.
+
+## Build & Run
+- Dev mode: `./mvnw quarkus:dev`
+- Package: `./mvnw package`
+- Run jar: `java -jar target/quarkus-app/quarkus-run.jar`
+- Optional native build: `./mvnw package -Dnative`
+
+## Verification
+- Prefer running focused checks first, then full build when needed.
+- If tests are added/modified, run relevant tests and report results.
+
+## Code Style
+- Follow existing Java style and naming in nearby files.
+- Avoid broad refactors unless explicitly requested.
+- Keep DTO changes backward-compatible where possible.
+
+## Data/Infra Notes
+- MongoDB is required for normal runtime paths.
+- Configuration is managed via Quarkus config and `MyConfig`.
+- Be cautious with data/model artifacts and avoid destructive changes.
+
+## Communication
+- Before risky operations (deletions, schema changes), ask for confirmation.
+- Provide concise status updates: plan → change → verification.
+
+## PR Preferences
+- PR summary should include: purpose, approach, and impact.
+- Include a clear list of files/packages changed.
+- Add verification evidence (commands run + key output/results).
+- Note any follow-ups, trade-offs, or known limitations.
+
+## Commit Message Style
+- Use concise, imperative subject lines (e.g., "Add RSI export filter").
+- Keep subject focused on one logical change.
+- Add a short body when needed: why, what, and any side effects.
+
+## Conventional Commits (Optional)
+- You may use prefixes for clarity: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`.
+- Keep the subject concise and imperative (e.g., `feat: add MACD signal export`).
+- Use the body for context when needed: motivation, approach, and side effects.

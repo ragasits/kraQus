@@ -1,6 +1,6 @@
-+ Learn: Add  ame_1_startDate_1 unique index
-+ Learn: ShowOnlyErrors -> Show only the error messages 
++ Fix: LearnPair duplication (sellDate == buyDate)
 
+- Bug: LearnPair: "Run All + Profit" Button, Missing learnName exception 
 - Bug: Learn: ThisYear wrong values
 - Bug: Generated LearnPair -> Learn:aa -> More Sells (6556) than Buys (6509) 
 
