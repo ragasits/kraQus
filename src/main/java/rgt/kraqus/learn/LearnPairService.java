@@ -97,14 +97,14 @@ public class LearnPairService {
     }
 
     /**
-     * Get Learn Pairs where learn is true / false
+     * Get Learn Pairs by type.
      *
-     * @param learn
+     * @param type
      * @return
      */
-    private List<LearnPairDTO> get(boolean learn) {
+    private List<LearnPairDTO> get(LearnPairType type) {
         return config.getLearnPairlColl()
-                .find(eq("learn", learn))
+                .find(eq("type", type))
                 .sort(Sorts.ascending(BUYDATE))
                 .into(new ArrayList<>());
     }
@@ -169,8 +169,14 @@ public class LearnPairService {
         if (isExecuting.compareAndSet(false, true)) {
             try {
                 Log.info("Start: bestLearns");
-                this.bestLearnUnique();
+
+                // Reset previously flagged duplicates so we can re-evaluate from scratch.
+                config.getLearnPairlColl().updateMany(
+                        new org.bson.Document(),
+                        Updates.set("type", LearnPairType.Default));
+
                 this.bestLearnOverlap();
+                this.bestLearnUnique();
             } finally {
                 isExecuting.set(false);
             }
@@ -179,33 +185,18 @@ public class LearnPairService {
         }
     }
 
+    
     /**
-     * Scans the entire learn-pair list and flags any entry whose buy date
-     * matches the sell date of another entry. The process runs in three stages:
-     * <ol>
-     * <li>Fetch every learn pair ordered by buy date.</li>
-     * <li>Reset previously marked {@link LearnPairType#NotUnique} records to
-     * {@link LearnPairType#Default}.</li>
-     * <li>Build an index of sell dates and, for each pair, mark it as
-     * {@code NotUnique} if another record sells at the same instant that it
-     * intends to buy.</li>
-     * </ol>
-     * Only records with a real counterpart are updated, minimizing writes and
-     * keeping the evaluation deterministic across runs.
+     * Scans the entire learn-pair list and flags any entry whose buy date 
+     * matches the sell date of another entry. T
      */
     private void bestLearnUnique() {
 
-        List<LearnPairDTO> pairList = this.get();
-
+        List<LearnPairDTO> pairList = this.get(LearnPairType.Learn);
         if (pairList.size() < 2) {
             Log.debug("bestLearnUnique: not enough learn pairs to evaluate");
             return;
         }
-
-        // Reset previously flagged duplicates so we can re-evaluate from scratch.
-        config.getLearnPairlColl().updateMany(
-                eq("type", LearnPairType.NotUnique),
-                Updates.set("type", LearnPairType.Default));
 
         // Index sell dates so we can quickly find matches for a given buy date.
         Set<Long> sellDateIndex = new HashSet<>();
@@ -218,11 +209,11 @@ public class LearnPairService {
 
         for (LearnPairDTO current : pairList) {
             Date buyDate = current.getBuyDate();
-            boolean hasMatchingSellDate = false;
 
             if (buyDate != null && sellDateIndex.contains(buyDate.getTime())) {
                 current.setType(LearnPairType.NotUnique);
                 this.update(current);
+                Log.info("bestLearnUnique:" + current);
             }
         }
     }
@@ -253,6 +244,7 @@ public class LearnPairService {
 
                     pair = this.getFirstAfter(overlap.getSellDate());
                 } else {
+                    Log.debug("LastPair:" + pair);
                     pair = null;
                 }
 
@@ -333,13 +325,14 @@ public class LearnPairService {
      *
      * @param learnName
      * @return
+     * @throws rgt.kraqus.MyException
      */
     public String saveLearn(String learnName) throws MyException {
 
         //Delete the existing learns
         learnService.delete(learnName);
 
-        List<LearnPairDTO> pairList = this.get(true);
+        List<LearnPairDTO> pairList = this.get(LearnPairType.Learn);
         for (LearnPairDTO pair : pairList) {
 
             //Buy            

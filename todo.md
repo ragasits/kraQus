@@ -1,13 +1,12 @@
-+ Fix: LearnPair duplication (sellDate == buyDate)
++ Fix: LearnPair: "Run All + Profit" Button, Missing learnName exception 
++ Bug: Generated LearnPair -> Learn:aa -> More Sells (6556) than Buys (6509)
 
-- Bug: LearnPair: "Run All + Profit" Button, Missing learnName exception 
+
 - Bug: Learn: ThisYear wrong values
-- Bug: Generated LearnPair -> Learn:aa -> More Sells (6556) than Buys (6509) 
-
+ 
 Bug: Calc profit
 - Fix missing frozen trades  (Only buys without sells)
 - Profit: Missing last buy
-
 
 - Export candle
 - Create real time prediction, alarm

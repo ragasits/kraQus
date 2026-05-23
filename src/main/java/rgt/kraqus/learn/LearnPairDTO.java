@@ -3,6 +3,7 @@ package rgt.kraqus.learn;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import org.bson.types.ObjectId;
 import weka.core.Attribute;
 import weka.core.DenseInstance;
@@ -41,10 +42,15 @@ public class LearnPairDTO {
      *
      * @return List of Weka Attributes.
      */
-    public static ArrayList<Attribute> getAttributes() {
+    public static List<Attribute> getAttributes() {
         ArrayList<String> booleanValues = new ArrayList<>();
         booleanValues.add("true");
         booleanValues.add("false");
+
+        ArrayList<String> typeValues = new ArrayList<>();
+        for (LearnPairType value : LearnPairType.values()) {
+            typeValues.add(value.name());
+        }
 
         ArrayList<Attribute> attributes = new ArrayList<>();
         attributes.add(new Attribute("buyDate", "yyyy-MM-dd HH:mm:ss"));
@@ -56,7 +62,7 @@ public class LearnPairDTO {
         attributes.add(new Attribute("profit"));
         attributes.add(new Attribute("minProfit"));
 
-        attributes.add(new Attribute("learn", booleanValues));
+        attributes.add(new Attribute("type", typeValues));
 
         return attributes;
     }
@@ -153,6 +159,5 @@ public class LearnPairDTO {
     public String toString() {
         return "LearnPairDTO{" + "id=" + id + ", buyDate=" + buyDate + ", buyClose=" + buyClose + ", sellDate=" + sellDate + ", sellClose=" + sellClose + ", profit=" + profit + ", minProfit=" + minProfit + ", type=" + type + '}';
     }
-    
-    
+
 }

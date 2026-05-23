@@ -7,7 +7,6 @@ package rgt.kraqus.learn;
 public enum LearnPairType {
     Default, //Deafult value after the generation
     NotUnique, //After Unique check
-    OVerlapped, //Overlapped 
     Learn //Learndata
 
 }
