@@ -1,51 +1,72 @@
 # .goosehints
 
 ## Project
-- Name: kraQus
-- Stack: Java 11+, Maven, Quarkus, MongoDB, WEKA
-- Purpose: Financial trading analysis, indicator calculation, ML signal generation, and strategy profit simulation.
+- Name: `kraQus` (`groupId`: `rgt`, `artifactId`: `kraQus`, current Maven version `27`).
+- Stack: Java 21 (`maven.compiler.release=21`), Maven Wrapper, Quarkus 3.38.x, MongoDB, PrimeFaces/JSF, MicroProfile REST Client, Quarkus Scheduler, WEKA 3.8.6.
+- Purpose: financial trading analysis for Kraken market data: import trades, build 30-minute candles, calculate technical indicators, export learning datasets, run WEKA trade-signal models, and simulate/backtest strategy profit.
+- Main package: `rgt.kraqus`.
+
+## Repository Layout
+- `src/main/java/rgt/kraqus/calc/`: candle DTO/service and technical indicators (`MovingAverage`, `RSI`, `MACD`, `Bollinger`, `CCI`, `ATR`).
+- `src/main/java/rgt/kraqus/get/`: Kraken REST client and trade ingestion (`TradeService`, `TradePairDTO`).
+- `src/main/java/rgt/kraqus/export/`: export services for training/prediction datasets.
+- `src/main/java/rgt/kraqus/learn/`: learned/generated trade signals and buy/sell pairing logic.
+- `src/main/java/rgt/kraqus/model/`: model metadata and WEKA model loading/prediction.
+- `src/main/java/rgt/kraqus/profit/`: strategy profit/backtest calculation and persistence.
+- `src/main/java/rgt/kraqus/prod/`: scheduled production workflow (`ProdService`).
+- `src/main/java/rgt/kraqus/web/`: PrimeFaces backing beans.
+- `src/main/resources/META-INF/resources/`: XHTML pages and static assets (`index.xhtml`, `candle.xhtml`, `learn.xhtml`, `learnPair.xhtml`, `model.xhtml`, `profit.xhtml`, `export.xhtml`).
+- `src/main/resources/application.properties`: Quarkus/Kraqus configuration.
+- `src/main/docker/`: Quarkus JVM/native Dockerfiles.
+- `model/`: local WEKA `.model` files used by configured model names.
+- `dump/` and `dump_*.tar.bz2`: local MongoDB dump artifacts; treat as data, not source.
+
+## Build & Run
+- Use the Maven wrapper; do not assume a globally installed Maven.
+- Dev mode: `./mvnw quarkus:dev`.
+- Package JVM app: `./mvnw package`.
+- Run packaged app: `java -jar target/quarkus-app/quarkus-run.jar`.
+- Native build: `./mvnw package -Dnative`.
+- NetBeans run action (`nbactions.xml`) also maps to `quarkus:dev`.
+
+## Configuration & Runtime Notes
+- MongoDB is required for normal runtime. Default connection in `application.properties`: `mongodb://localhost:27017`; database name is hard-coded as `kraqus` in `MyConfig`.
+- `MyConfig` initializes MongoDB collections and indexes for `tradepair`, `candle`, `learn`, `profit`, `model`, and `learnPair`.
+- `kraqus.runProduction` controls scheduled production execution; be careful changing it because production ingestion/prediction may run automatically.
+- `cron.expr` controls `ProdService.startWork()`; current schedule is every 30 minutes.
+- Kraken API base URL is configured with `quarkus.rest-client.kraken-api.url`.
+- `kraqus.model.dir` and `kraqus.model.name` select local WEKA model files such as `model/202508.model`.
+- `dump.sh` runs `mongodump --db kraqus --gzip`; `restore.sh` runs `mongorestore --db kraqus --gzip --drop ./dump/kraqus` and is destructive because of `--drop`.
+
+## Data & Secret Safety
+- Do not commit or expose local secrets such as `.github.token`.
+- Avoid reading, modifying, deleting, or attaching large data/model artifacts unless explicitly requested: `dump/`, `dump_*.tar.bz2`, `model/*.model`, generated `target/`, PDFs.
+- Ask before destructive operations, especially Mongo restore/drop, database cleanup, model deletion, or schema/index changes.
+- Treat application data dumps as potentially sensitive financial/trading history.
 
 ## Working Preferences
 - Read before editing; prefer minimal, targeted changes.
-- Keep existing package/module boundaries (`calc`, `learn`, `model`, `profit`, `web`, etc.).
-- Favor small iterative commits and clear summaries of what changed.
-
-## Build & Run
-- Dev mode: `./mvnw quarkus:dev`
-- Package: `./mvnw package`
-- Run jar: `java -jar target/quarkus-app/quarkus-run.jar`
-- Optional native build: `./mvnw package -Dnative`
+- Preserve existing package/module boundaries and naming conventions.
+- Avoid broad refactors unless explicitly requested.
+- Keep DTO and persisted document changes backward-compatible where possible.
+- When touching MongoDB queries/indexes or serialized DTO fields, consider existing persisted documents and dump compatibility.
+- Existing code uses CDI annotations (`@ApplicationScoped`, `@Singleton`, `@Inject`), PrimeFaces `@Named` beans, and direct MongoDB collection access via `MyConfig`; follow nearby patterns.
 
 ## Verification
-- Prefer running focused checks first, then full build when needed.
-- If tests are added/modified, run relevant tests and report results.
-
-## Code Style
-- Follow existing Java style and naming in nearby files.
-- Avoid broad refactors unless explicitly requested.
-- Keep DTO changes backward-compatible where possible.
-
-## Data/Infra Notes
-- MongoDB is required for normal runtime paths.
-- Configuration is managed via Quarkus config and `MyConfig`.
-- Be cautious with data/model artifacts and avoid destructive changes.
+- Prefer focused checks first, then a full build when appropriate.
+- Useful commands:
+  - Compile/package: `./mvnw package`.
+  - Skip tests if only checking compile/package and tests are not relevant: `./mvnw package -DskipTests`.
+  - Dev smoke run: `./mvnw quarkus:dev`.
+- Tests are currently minimal/absent under `src/test/java`; if adding tests, keep them focused and report exact commands/results.
+- Runtime paths involving MongoDB, Kraken, scheduler, and WEKA model files may require local services/data and should be called out when not verified.
 
 ## Communication
-- Before risky operations (deletions, schema changes), ask for confirmation.
 - Provide concise status updates: plan → change → verification.
+- Summaries should include files changed, why, and any verification performed or skipped.
+- Before risky operations (deletions, schema changes, restoring dumps, running production workflows), ask for confirmation.
 
-## PR Preferences
-- PR summary should include: purpose, approach, and impact.
-- Include a clear list of files/packages changed.
-- Add verification evidence (commands run + key output/results).
-- Note any follow-ups, trade-offs, or known limitations.
-
-## Commit Message Style
-- Use concise, imperative subject lines (e.g., "Add RSI export filter").
-- Keep subject focused on one logical change.
-- Add a short body when needed: why, what, and any side effects.
-
-## Conventional Commits (Optional)
-- You may use prefixes for clarity: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`.
-- Keep the subject concise and imperative (e.g., `feat: add MACD signal export`).
-- Use the body for context when needed: motivation, approach, and side effects.
+## PR / Commit Preferences
+- PR summary should include: purpose, approach, impact, files/packages changed, verification evidence, and follow-ups/limitations.
+- Commit messages should be concise and imperative, focused on one logical change.
+- Conventional Commit prefixes are optional (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`). Example: `feat: add MACD signal export`.

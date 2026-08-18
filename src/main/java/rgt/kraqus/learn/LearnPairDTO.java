@@ -42,7 +42,7 @@ public class LearnPairDTO {
      *
      * @return List of Weka Attributes.
      */
-    public static List<Attribute> getAttributes() {
+    public static ArrayList<Attribute> getAttributes() {
         ArrayList<String> booleanValues = new ArrayList<>();
         booleanValues.add("true");
         booleanValues.add("false");

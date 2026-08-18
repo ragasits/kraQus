@@ -27,7 +27,7 @@
                     <p:autoUpdate />
                 </p:messages>   
 
-                <p:panelGrid columns="8" layout="tabular">
+                <p:panelGrid columns="12" layout="tabular">
                     <p:outputLabel value="Learn:" style="font-weight: bold"/>
                     <p:selectOneMenu value="#{exportBean.selectedLearn}" id="nameList">
                         <f:selectItem itemLabel="-" itemValue=""/>
@@ -50,6 +50,10 @@
                         <f:selectItems value="#{exportBean.sellList}" var="item1"
                                        itemLabel="#{item1.startDate}" itemValue="#{item1.startDate.time}" />                          
                     </p:selectOneMenu>
+
+                    <p:commandButton value="LastYear" id="lastYearBtn"
+                                     action="#{exportBean.onLastYear()}"
+                                     update="buyList, sellList"/>
 
                     <p:outputLabel value="Type:" style="font-weight: bold"/>
                     <p:selectOneMenu value="#{exportBean.selectedExportType}" id="typeList">

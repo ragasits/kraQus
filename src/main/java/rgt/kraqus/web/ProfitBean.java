@@ -1,6 +1,7 @@
 package rgt.kraqus.web;
 
 import java.io.Serializable;
+import java.util.Collections;
 import java.util.List;
 import jakarta.enterprise.context.SessionScoped;
 import jakarta.inject.Inject;
@@ -35,8 +36,17 @@ public class ProfitBean implements Serializable {
      * Update Buy, Sell date
      */
     public void updateLearn() {
-        detail.setBuyDate(learnService.getFirst(detail.getLearnName()).getStartDate());
-        detail.setSellDate(learnService.getLast(detail.getLearnName()).getStartDate());
+        String learnName = detail.getLearnName();
+        if (learnName == null || learnName.isBlank()) {
+            detail.setBuyDate(null);
+            detail.setSellDate(null);
+            return;
+        }
+
+        List<LearnDTO> buyList = learnService.getBuy(learnName);
+        List<LearnDTO> sellList = learnService.getSell(learnName);
+        detail.setBuyDate(!buyList.isEmpty() ? buyList.get(0).getStartDate() : null);
+        detail.setSellDate(!sellList.isEmpty() ? sellList.get(sellList.size() - 1).getStartDate() : null);
     }
 
     /**
@@ -45,10 +55,10 @@ public class ProfitBean implements Serializable {
      * @return
      */
     public List<ProfitDTO> getTestNumList() {
-        if (this.detail.getLearnName() != null) {
+        if (this.detail.getLearnName() != null && !this.detail.getLearnName().isBlank()) {
             return profitService.get(detail.getLearnName());
         }
-        return null;
+        return Collections.emptyList();
     }
 
     /**
@@ -58,8 +68,11 @@ public class ProfitBean implements Serializable {
     public void onLastYear() {
         //Get first element of current year
         String learnName = this.detail.getLearnName();
-        this.detail.setSellDate(learnService.getThisYearSell(learnName));
+        if (learnName == null || learnName.isBlank()) {
+            return;
+        }
 
+        this.detail.setSellDate(learnService.getThisYearSell(learnName));
         this.detail.setBuyDate(learnService.getLastYearBuy(learnName));
 
     }
@@ -89,6 +102,12 @@ public class ProfitBean implements Serializable {
      * Calculate profit
      */
     public void onCalc() {
+        if (detail.getLearnName() == null || detail.getLearnName().isBlank()
+                || detail.getBuyDate() == null || detail.getSellDate() == null
+                || detail.getStrategy() == null || detail.getStrategy().isBlank()) {
+            return;
+        }
+
         this.detail = profitService.calcProfit(detail.clone());
     }
 
@@ -150,11 +169,11 @@ public class ProfitBean implements Serializable {
     public List<ProfitItemDTO> getProfitList() {
         if (this.detail.getTestNum() != null) {
             ProfitDTO dto = profitService.get(this.detail.getTestNum());
-            if (dto != null) {
+            if (dto != null && dto.getItems() != null) {
                 return dto.getItems();
             }
         }
-        return null;
+        return Collections.emptyList();
     }
 
     public boolean isTresholdDisabled() {
@@ -165,17 +184,17 @@ public class ProfitBean implements Serializable {
     }
 
     public List<LearnDTO> getBuyList() {
-        if (this.detail != null && this.detail.getLearnName() != null) {
+        if (this.detail != null && this.detail.getLearnName() != null && !this.detail.getLearnName().isBlank()) {
             return learnService.getBuy(this.detail.getLearnName());
         }
-        return null;
+        return Collections.emptyList();
     }
 
     public List<LearnDTO> getSellList() {
-        if (this.detail != null && this.detail.getLearnName() != null) {
+        if (this.detail != null && this.detail.getLearnName() != null && !this.detail.getLearnName().isBlank()) {
             return learnService.getSell(this.detail.getLearnName());
         }
-        return null;
+        return Collections.emptyList();
     }
 
     public Long getSelectedBuyTime() {

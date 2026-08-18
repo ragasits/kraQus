@@ -196,6 +196,10 @@ public class LearnService {
                 .sort(Sorts.descending(STARTDATE))
                 .first();
 
+        if (learn == null) {
+            return null;
+        }
+
         return learn.getStartDate();
     }
 
@@ -263,6 +267,10 @@ public class LearnService {
                 )
                 .sort(Sorts.ascending(STARTDATE))
                 .first();
+
+        if (learn == null) {
+            return null;
+        }
 
         return learn.getStartDate();
 

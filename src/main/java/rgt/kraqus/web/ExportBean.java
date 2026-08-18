@@ -59,8 +59,36 @@ public class ExportBean implements Serializable {
      * Update Sell, Buy lists
      */
     public void updateLists() {
-        this.selectedBuyTime = learnService.getFirst(this.selectedLearn).getStartDate().getTime();
-        this.selectedSellTime = learnService.getLast(this.selectedLearn).getStartDate().getTime();
+        if (this.selectedLearn == null || this.selectedLearn.isBlank()) {
+            this.selectedBuyTime = 0;
+            this.selectedSellTime = 0;
+            return;
+        }
+
+        List<LearnDTO> buyList = learnService.getBuy(this.selectedLearn);
+        List<LearnDTO> sellList = learnService.getSell(this.selectedLearn);
+        this.selectedBuyTime = !buyList.isEmpty() ? buyList.get(0).getStartDate().getTime() : 0;
+        this.selectedSellTime = !sellList.isEmpty() ? sellList.get(sellList.size() - 1).getStartDate().getTime() : 0;
+    }
+
+    /**
+     * Sets buy date to last year's first buy and sell date to this year's sell,
+     * same as the Profit page LastYear action.
+     */
+    public void onLastYear() {
+        if (this.selectedLearn == null || this.selectedLearn.isBlank()) {
+            return;
+        }
+
+        Date buyDate = learnService.getLastYearBuy(this.selectedLearn);
+        Date sellDate = learnService.getThisYearSell(this.selectedLearn);
+
+        if (buyDate != null) {
+            this.selectedBuyTime = buyDate.getTime();
+        }
+        if (sellDate != null) {
+            this.selectedSellTime = sellDate.getTime();
+        }
     }
 
     /**
@@ -164,14 +192,14 @@ public class ExportBean implements Serializable {
     }
 
     public List<LearnDTO> getBuyList() {
-        if (this.selectedLearn != null) {
+        if (this.selectedLearn != null && !this.selectedLearn.isBlank()) {
             return learnService.getBuy(this.selectedLearn);
         }
         return Collections.emptyList();
     }
 
     public List<LearnDTO> getSellList() {
-        if (this.selectedLearn != null) {
+        if (this.selectedLearn != null && !this.selectedLearn.isBlank()) {
             return learnService.getSell(this.selectedLearn);
         }
         return Collections.emptyList();
