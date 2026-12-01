@@ -30,6 +30,15 @@ public class RsiService {
     MyConfig config;
 
     /**
+     * Counts candles whose Relative Strength Index (RSI) is marked as calculated.
+     *
+     * @return the number of candles with {@code rsi.calcRsi} set to {@code true}
+     */
+    public long countCalculatedRsi() {
+        return config.getCandleColl().countDocuments(eq("rsi.calcRsi", true));
+    }
+
+    /**
      * Calculate RSI
      */
     public void calculateRsi() {

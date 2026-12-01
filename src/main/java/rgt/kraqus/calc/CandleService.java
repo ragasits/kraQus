@@ -56,6 +56,15 @@ public class CandleService {
     CciService cciService;
 
     /**
+     * Counts candles marked as calculated.
+     *
+     * @return the number of candles with {@code calcCandle} set to {@code true}
+     */
+    public long countCalculatedCandles() {
+        return config.getCandleColl().countDocuments(eq("calcCandle", true));
+    }
+
+    /**
      * Get all Candles
      *
      * @return
@@ -354,10 +363,16 @@ public class CandleService {
         this.deleteEmptyCandles();
         maService.calculateMovingAverage();
         bollingerService.calculateBollinger();
-        rsiService.calculateRsi();
+        rsiService.calculateRsi();  
         macdService.calculateMacd();
         cciService.calculateCci();
         atrService.calculateAtr();
+        Log.info("CandleService: calculateAtr: Done");
+
+        //trendService.calculateTrend();
+        //oscillatorService.calculateOscillator();
+        //volumeService.calculateVolume();
+        //priceActionService.calculatePriceAction();
     }
 
     /**

@@ -140,7 +140,8 @@ public class ExportBean implements Serializable {
         Date sellDate = new Date(selectedSellTime);
 
         Instances instances;
-        if (this.getSelectedExportType().equals(ExportType.OneCandle)) {
+        if (this.getSelectedExportType().equals(ExportType.OneCandle)
+                || this.getSelectedExportType().equals(ExportType.OneCandleIndicators)) {
             instances = exportOneCandleService.toInstances(selectedLearn, this.getSelectedExportType(), buyDate, sellDate);
         } else {
             instances = exportHistRSIDiffService.toInstances(selectedLearn, this.getSelectedExportType(), buyDate, sellDate);

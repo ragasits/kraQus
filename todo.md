@@ -1,5 +1,7 @@
-+ Fix: LearnPair: "Run All + Profit" Button, Missing learnName exception 
-+ Bug: Generated LearnPair -> Learn:aa -> More Sells (6556) than Buys (6509)
++ Add candle and indicator stats
++ Show calculated counts on the index page
++ Standardize flags for Trend, Oscillator, Price Action, and Volume
++ Preserve MongoDB compatibility; add Javadoc and BSON tests
 
 
 - Bug: Learn: ThisYear wrong values

@@ -46,21 +46,46 @@
 
 
                 <p:panel header="Stats">
-                    <p:panelGrid columns="3" layout="tabular">
+                    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem;">
+                        <p:panelGrid columns="3" layout="tabular">
+                            <p:outputLabel value=""/>
+                            <p:outputLabel value="First" style="font-weight: bold"/>
+                            <p:outputLabel value="Last" style="font-weight: bold"/>
 
-                        <p:outputLabel value=""/>
-                        <p:outputLabel value="First" style="font-weight: bold"/>
-                        <p:outputLabel value="Last" style="font-weight: bold"/>
+                            <p:outputLabel value="Trade" style="font-weight: bold"/>
+                            <p:outputLabel value="#{indexBean.firstTradeDate}"/>
+                            <p:outputLabel value="#{indexBean.lastTradeDate}"/>
 
-                        <p:outputLabel value="Trade" style="font-weight: bold"/>
-                        <p:outputLabel value="#{indexBean.firstTradeDate}"/>
-                        <p:outputLabel value="#{indexBean.lastTradeDate}"/>                        
+                            <p:outputLabel value="Candle" style="font-weight: bold"/>
+                            <p:outputLabel value="#{indexBean.firstCandleDate}"/>
+                            <p:outputLabel value="#{indexBean.lastCandleDate}"/>
+                        </p:panelGrid>
+                        <p:panelGrid columns="2" layout="tabular">
+                            <f:facet name="header">
+                                <h:outputText value="Calculated"/>
+                            </f:facet>
+                            <h:outputText value="Candle:" style="font-weight: bold"/>
+                            <h:outputText value="#{indexBean.calculatedCandleCount}"/>
 
-                        <p:outputLabel value="Candle" style="font-weight: bold"/>
-                        <p:outputLabel value="#{indexBean.firstCandleDate}"/>
-                        <p:outputLabel value="#{indexBean.lastCandleDate}"/>                        
+                            <h:outputText value="CalcMovingAverage:" style="font-weight: bold"/>
+                            <h:outputText value="#{indexBean.calculatedMovingAverageCount}"/>
 
-                    </p:panelGrid>
+                            <h:outputText value="CalcBollinger:" style="font-weight: bold"/>
+                            <h:outputText value="#{indexBean.calculatedBollingerCount}"/>
+
+                            <h:outputText value="CalcRSI:" style="font-weight: bold"/>
+                            <h:outputText value="#{indexBean.calculatedRsiCount}"/>
+
+                            <h:outputText value="CalcMacd:" style="font-weight: bold"/>
+                            <h:outputText value="#{indexBean.calculatedMacdCount}"/>
+
+                            <h:outputText value="CalcCCI:" style="font-weight: bold"/>
+                            <h:outputText value="#{indexBean.calculatedCciCount}"/>
+
+                            <h:outputText value="CalcTrend:" style="font-weight: bold"/>
+                            <h:outputText value="#{indexBean.calculatedTrendCount}"/>
+                        </p:panelGrid>
+                    </div>
                 </p:panel>
             </h:form>
         </f:view>

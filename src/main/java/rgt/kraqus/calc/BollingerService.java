@@ -25,6 +25,15 @@ public class BollingerService {
     MyConfig config;
 
     /**
+     * Counts candles whose Bollinger indicators are marked as calculated.
+     *
+     * @return the number of candles with {@code bollinger.calcBollinger} set to {@code true}
+     */
+    public long countCalculatedBollinger() {
+        return config.getCandleColl().countDocuments(eq("bollinger.calcBollinger", true));
+    }
+
+    /**
      * Calculate Bollinger values + Delta + Trend
      *
      */

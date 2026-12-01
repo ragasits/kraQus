@@ -28,6 +28,15 @@ public class MovingAverageService {
     MyConfig config;
 
     /**
+     * Counts candles whose moving averages are marked as calculated.
+     *
+     * @return the number of candles with {@code movingAverage.calcMovingAverage} set to {@code true}
+     */
+    public long countCalculatedMovingAverages() {
+        return config.getCandleColl().countDocuments(eq("movingAverage.calcMovingAverage", true));
+    }
+
+    /**
      * Calculate Moving Average values
      */
     public void calculateMovingAverage() {

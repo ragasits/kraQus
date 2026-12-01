@@ -37,6 +37,10 @@ public class CandleDTO {
     private MacdDTO macd;
     private CciDTO cci;
     private AtrDTO atr;
+    private TrendDTO trendIndicators;
+    private OscillatorDTO oscillatorIndicators;
+    private VolumeDTO volumeIndicators;
+    private PriceActionDTO priceActionIndicators;
 
     public CandleDTO() {
     }
@@ -65,6 +69,10 @@ public class CandleDTO {
         this.macd = new MacdDTO();
         this.cci = new CciDTO();
         this.atr = new AtrDTO();
+        this.trendIndicators = new TrendDTO();
+        this.oscillatorIndicators = new OscillatorDTO();
+        this.volumeIndicators = new VolumeDTO();
+        this.priceActionIndicators = new PriceActionDTO();
     }
 
     /**
@@ -282,6 +290,38 @@ public class CandleDTO {
     public void setAtr(AtrDTO atr) {
         this.atr = atr;
     }
-    
+
+    public TrendDTO getTrendIndicators() {
+        return trendIndicators;
+    }
+
+    public void setTrendIndicators(TrendDTO trendIndicators) {
+        this.trendIndicators = trendIndicators;
+    }
+
+    public OscillatorDTO getOscillatorIndicators() {
+        return oscillatorIndicators;
+    }
+
+    public void setOscillatorIndicators(OscillatorDTO oscillatorIndicators) {
+        this.oscillatorIndicators = oscillatorIndicators;
+    }
+
+    public VolumeDTO getVolumeIndicators() {
+        return volumeIndicators;
+    }
+
+    public void setVolumeIndicators(VolumeDTO volumeIndicators) {
+        this.volumeIndicators = volumeIndicators;
+    }
+
+    public PriceActionDTO getPriceActionIndicators() {
+        return priceActionIndicators;
+    }
+
+    public void setPriceActionIndicators(PriceActionDTO priceActionIndicators) {
+        this.priceActionIndicators = priceActionIndicators;
+    }
+
     
 }

@@ -29,6 +29,15 @@ public class MacdService {
     CandleService candleService;
 
     /**
+     * Counts candles whose MACD indicator is marked as calculated.
+     *
+     * @return the number of candles with {@code macd.calcMacd} set to {@code true}
+     */
+    public long countCalculatedMacd() {
+        return config.getCandleColl().countDocuments(eq("macd.calcMacd", true));
+    }
+
+    /**
      * Calculate MACD
      */
     public void calculateMacd() {

@@ -2,11 +2,16 @@ package rgt.kraqus.export;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import rgt.kraqus.calc.CandleDTO;
+import rgt.kraqus.calc.OscillatorDTO;
+import rgt.kraqus.calc.PriceActionDTO;
+import rgt.kraqus.calc.TrendDTO;
+import rgt.kraqus.calc.VolumeDTO;
 import rgt.kraqus.calc.CandleService;
 import rgt.kraqus.learn.LearnDTO;
 import rgt.kraqus.learn.LearnService;
@@ -65,7 +70,7 @@ public class ExportOneCandleService {
      *
      * @return
      */
-    private ArrayList<Attribute> getAttributes() {
+    private ArrayList<Attribute> getAttributes(boolean includeAdditionalIndicators) {
         ArrayList<String> booleanValues = new ArrayList<>();
         booleanValues.add("true");
         booleanValues.add("false");
@@ -127,6 +132,10 @@ public class ExportOneCandleService {
         attributes.add(new Attribute("overBought", booleanValues));
         attributes.add(new Attribute("overSold", booleanValues));
 
+        if (includeAdditionalIndicators) {
+            addAdditionalIndicatorAttributes(attributes, booleanValues);
+        }
+
         ArrayList<String> tradeValues = new ArrayList<>();
         tradeValues.add("buy");
         tradeValues.add("none");
@@ -134,6 +143,28 @@ public class ExportOneCandleService {
         attributes.add(new Attribute("trade", tradeValues));
 
         return attributes;
+    }
+
+    private void addAdditionalIndicatorAttributes(ArrayList<Attribute> attributes, ArrayList<String> booleanValues) {
+        String[] numeric = {
+            "atr14", "plusDI14", "minusDI14", "adx14", "adx28",
+            "priceSlope14", "rsiSlope14", "macdHistSlope14", "psar", "roc5", "roc10", "roc20",
+            "stochK14", "stochD14", "stochRSI14", "williamsR14",
+            "obv", "mfi14", "cmf20", "adLine",
+            "barsSinceFractalDown", "barsSinceFractalUp", "distSwingLow", "distSwingHigh",
+            "bollingerPctB", "donchianPctB20"
+        };
+        String[] nominal = {
+            "adxFalling", "bullDiv", "bearDiv", "macdBullDiv", "macdBearDiv", "psarBull", "psarFlip",
+            "fractalDown", "fractalUp", "bullHammer", "bearShootingStar", "bullEngulfing",
+            "bearEngulfing", "doji"
+        };
+        for (String name : numeric) {
+            attributes.add(new Attribute(name));
+        }
+        for (String name : nominal) {
+            attributes.add(new Attribute(name, booleanValues));
+        }
     }
 
     /**
@@ -200,8 +231,72 @@ public class ExportOneCandleService {
         instance.setValue(instances.attribute("overBought"), Boolean.toString(dto.getCci().isOverBought()));
         instance.setValue(instances.attribute("overSold"), Boolean.toString(dto.getCci().isOverSold()));
 
+        if (instances.attribute("atr14") != null) {
+            setAdditionalIndicatorValues(dto, instance, instances);
+        }
         return instance;
+    }
 
+    private void setAdditionalIndicatorValues(CandleDTO dto, DenseInstance instance, Instances instances) {
+        TrendDTO trend = dto.getTrendIndicators();
+        setNumeric(instance, instances, "atr14", trend == null ? null : trend.getAtr14());
+        setNumeric(instance, instances, "plusDI14", trend == null ? null : trend.getPlusDI14());
+        setNumeric(instance, instances, "minusDI14", trend == null ? null : trend.getMinusDI14());
+        setNumeric(instance, instances, "adx14", trend == null ? null : trend.getAdx14());
+        setNumeric(instance, instances, "adx28", trend == null ? null : trend.getAdx28());
+        setBoolean(instance, instances, "adxFalling", trend == null ? null : trend.getAdxFalling());
+        setNumeric(instance, instances, "priceSlope14", trend == null ? null : trend.getPriceSlope14());
+        setNumeric(instance, instances, "rsiSlope14", trend == null ? null : trend.getRsiSlope14());
+        setNumeric(instance, instances, "macdHistSlope14", trend == null ? null : trend.getMacdHistSlope14());
+        setBoolean(instance, instances, "bullDiv", trend == null ? null : trend.getBullDiv());
+        setBoolean(instance, instances, "bearDiv", trend == null ? null : trend.getBearDiv());
+        setBoolean(instance, instances, "macdBullDiv", trend == null ? null : trend.getMacdBullDiv());
+        setBoolean(instance, instances, "macdBearDiv", trend == null ? null : trend.getMacdBearDiv());
+        setNumeric(instance, instances, "psar", trend == null ? null : trend.getPsar());
+        setBoolean(instance, instances, "psarBull", trend == null ? null : trend.getPsarBull());
+        setBoolean(instance, instances, "psarFlip", trend == null ? null : trend.getPsarFlip());
+        setNumeric(instance, instances, "roc5", trend == null ? null : trend.getRoc5());
+        setNumeric(instance, instances, "roc10", trend == null ? null : trend.getRoc10());
+        setNumeric(instance, instances, "roc20", trend == null ? null : trend.getRoc20());
+
+        OscillatorDTO oscillator = dto.getOscillatorIndicators();
+        setNumeric(instance, instances, "stochK14", oscillator == null ? null : oscillator.getStochK14());
+        setNumeric(instance, instances, "stochD14", oscillator == null ? null : oscillator.getStochD14());
+        setNumeric(instance, instances, "stochRSI14", oscillator == null ? null : oscillator.getStochRSI14());
+        setNumeric(instance, instances, "williamsR14", oscillator == null ? null : oscillator.getWilliamsR14());
+
+        VolumeDTO volume = dto.getVolumeIndicators();
+        setNumeric(instance, instances, "obv", volume == null ? null : volume.getObv());
+        setNumeric(instance, instances, "mfi14", volume == null ? null : volume.getMfi14());
+        setNumeric(instance, instances, "cmf20", volume == null ? null : volume.getCmf20());
+        setNumeric(instance, instances, "adLine", volume == null ? null : volume.getAdLine());
+
+        PriceActionDTO price = dto.getPriceActionIndicators();
+        setBoolean(instance, instances, "fractalDown", price == null ? null : price.getFractalDown());
+        setBoolean(instance, instances, "fractalUp", price == null ? null : price.getFractalUp());
+        setNumeric(instance, instances, "barsSinceFractalDown", price == null || price.getBarsSinceFractalDown() == null
+                ? null : BigDecimal.valueOf(price.getBarsSinceFractalDown()));
+        setNumeric(instance, instances, "barsSinceFractalUp", price == null || price.getBarsSinceFractalUp() == null
+                ? null : BigDecimal.valueOf(price.getBarsSinceFractalUp()));
+        setNumeric(instance, instances, "distSwingLow", price == null ? null : price.getDistSwingLow());
+        setNumeric(instance, instances, "distSwingHigh", price == null ? null : price.getDistSwingHigh());
+        setBoolean(instance, instances, "bullHammer", price == null ? null : price.getBullHammer());
+        setBoolean(instance, instances, "bearShootingStar", price == null ? null : price.getBearShootingStar());
+        setBoolean(instance, instances, "bullEngulfing", price == null ? null : price.getBullEngulfing());
+        setBoolean(instance, instances, "bearEngulfing", price == null ? null : price.getBearEngulfing());
+        setBoolean(instance, instances, "doji", price == null ? null : price.getDoji());
+        setNumeric(instance, instances, "bollingerPctB", price == null ? null : price.getBollingerPctB());
+        setNumeric(instance, instances, "donchianPctB20", price == null ? null : price.getDonchianPctB20());
+    }
+
+    private static void setNumeric(DenseInstance instance, Instances instances, String name, BigDecimal value) {
+        if (value == null) instance.setMissing(instances.attribute(name));
+        else instance.setValue(instances.attribute(name), value.doubleValue());
+    }
+
+    private static void setBoolean(DenseInstance instance, Instances instances, String name, Boolean value) {
+        if (value == null) instance.setMissing(instances.attribute(name));
+        else instance.setValue(instances.attribute(name), Boolean.toString(value));
     }
 
     /**
@@ -275,7 +370,7 @@ public class ExportOneCandleService {
     public Instances toInstances(String learnName, ExportType exportType, Date buyDate, Date sellDate) {
 
         List<CandleDTO> candleList = candleService.get(buyDate, sellDate);
-        ArrayList<Attribute> attributes = this.getAttributes();
+        ArrayList<Attribute> attributes = this.getAttributes(exportType == ExportType.OneCandleIndicators);
         Instances instances = new Instances(this.getRelation(learnName, exportType, buyDate, sellDate), attributes, 0);
 
         for (CandleDTO candle : candleList) {
@@ -302,7 +397,7 @@ public class ExportOneCandleService {
     public Instances toInstances(ExportType exportType, Date buyDate, Date sellDate) {
 
         List<CandleDTO> candleList = candleService.get(buyDate, sellDate);
-        ArrayList<Attribute> attributes = this.getAttributes();
+        ArrayList<Attribute> attributes = this.getAttributes(exportType == ExportType.OneCandleIndicators);
         Instances instances = new Instances(this.getRelation(exportType, buyDate, sellDate), attributes, 0);
 
         for (CandleDTO candle : candleList) {
@@ -325,7 +420,7 @@ public class ExportOneCandleService {
      */
     public Instances toInstances(ExportType exportType, CandleDTO candle) {
 
-        ArrayList<Attribute> attributes = this.getAttributes();
+        ArrayList<Attribute> attributes = this.getAttributes(exportType == ExportType.OneCandleIndicators);
         Instances instances = new Instances(this.getRelation(exportType, candle), attributes, 0);
 
         DenseInstance instance = this.getValues(candle, instances);

@@ -4,7 +4,8 @@ package rgt.kraqus.export;
  * Add export types
  */
 public enum ExportType {
-    OneCandle, //One Candle Row
+    OneCandle, //One Candle Row using the existing model schema
+    OneCandleIndicators, //One Candle Row with all additional indicator fields
     HistRSIDiff, //10 Hist CCi in one row
     
     

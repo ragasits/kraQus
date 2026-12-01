@@ -27,6 +27,15 @@ public class CciService {
     MyConfig config;
 
     /**
+     * Counts candles whose Commodity Channel Index (CCI) is marked as calculated.
+     *
+     * @return the number of candles with {@code cci.calcCci} set to {@code true}
+     */
+    public long countCalculatedCci() {
+        return config.getCandleColl().countDocuments(eq("cci.calcCci", true));
+    }
+
+    /**
      * Calculate CCI
      */
     public void calculateCci() {

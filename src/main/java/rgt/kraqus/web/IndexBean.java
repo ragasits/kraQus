@@ -11,8 +11,15 @@ import jakarta.inject.Named;
 import java.util.Date;
 import org.eclipse.microprofile.context.ManagedExecutor;
 import rgt.kraqus.MyConfig;
+import rgt.kraqus.MyException;
+import rgt.kraqus.calc.BollingerService;
 import rgt.kraqus.calc.CandleDTO;
 import rgt.kraqus.calc.CandleService;
+import rgt.kraqus.calc.CciService;
+import rgt.kraqus.calc.MacdService;
+import rgt.kraqus.calc.MovingAverageService;
+import rgt.kraqus.calc.RsiService;
+import rgt.kraqus.calc.TrendService;
 import rgt.kraqus.get.TradePairDTO;
 import rgt.kraqus.get.TradeService;
 import rgt.kraqus.prod.ProdService;
@@ -44,7 +51,7 @@ public class IndexBean implements Serializable {
                 prodService.regenerateAllCandles();
                 Log.info("Finish: regenerateAllCandles");
                 addInfoMsg("Candle regeneration done.");
-            } catch (Exception e) {
+            } catch (MyException e) {
                 addErrorMsg(e.getMessage());
             }
         });
@@ -60,6 +67,24 @@ public class IndexBean implements Serializable {
 
     @Inject
     private CandleService candleService;
+
+    @Inject
+    private BollingerService bollingerService;
+
+    @Inject
+    private CciService cciService;
+
+    @Inject
+    private MacdService macdService;
+
+    @Inject
+    private MovingAverageService movingAverageService;
+
+    @Inject
+    private RsiService rsiService;
+
+    @Inject
+    private TrendService trendService;
 
     public boolean isRunProduction() {
         return config.isRunProduction();
@@ -115,6 +140,34 @@ public class IndexBean implements Serializable {
             return dto.getStartDate();
         }
         return null;
+    }
+
+    public long getCalculatedCandleCount() {
+        return candleService.countCalculatedCandles();
+    }
+
+    public long getCalculatedMovingAverageCount() {
+        return movingAverageService.countCalculatedMovingAverages();
+    }
+
+    public long getCalculatedBollingerCount() {
+        return bollingerService.countCalculatedBollinger();
+    }
+
+    public long getCalculatedRsiCount() {
+        return rsiService.countCalculatedRsi();
+    }
+
+    public long getCalculatedMacdCount() {
+        return macdService.countCalculatedMacd();
+    }
+
+    public long getCalculatedCciCount() {
+        return cciService.countCalculatedCci();
+    }
+
+    public long getCalculatedTrendCount() {
+        return trendService.countCalculatedTrend();
     }
 
     /**
