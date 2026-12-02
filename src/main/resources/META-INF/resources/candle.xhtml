@@ -86,7 +86,7 @@
                 </p:dialog>
 
                 <p:panel id="detailPanel">                
-                    <p:panelGrid columns="12" layout="tabular">
+                    <p:panelGrid columns="142" layout="tabular">
                         <p:outputLabel value="CalcCandle:"/>
                         <p:selectBooleanCheckbox value="#{candleBean.detail.calcCandle}"/>
 
@@ -104,6 +104,9 @@
 
                         <p:outputLabel value="CalcCCI"/>
                         <p:selectBooleanCheckbox value="#{candleBean.detail.cci.calcCci}"/>  
+
+                        <p:outputLabel value="CalcTrend"/>
+                        <p:selectBooleanCheckbox value="#{candleBean.detail.trendIndicators.calcTrend}"/>  
                     </p:panelGrid>
 
                     <p:panelGrid columns="2" columnClasses="alignTop,alignTop" layout="tabular">
@@ -176,6 +179,67 @@
                         </p:panel>
 
                     </p:panelGrid>
+
+                    <p:panel header="Trend Indicators">
+                        <p:panelGrid columns="10" layout="tabular">
+                            <p:outputLabel value="ATR (14):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.atr14}"/>
+
+                            <p:outputLabel value="+DI (14):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.plusDI14}"/>
+
+                            <p:outputLabel value="-DI (14):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.minusDI14}"/>
+
+                            <p:outputLabel value="ADX (14):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.adx14}"/>
+
+                            <p:outputLabel value="ADX (28):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.adx28}"/>
+
+                            <p:outputLabel value="ADX Falling:" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.adxFalling}"/>
+
+                            <p:outputLabel value="Price Slope (14):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.priceSlope14}"/>
+
+                            <p:outputLabel value="RSI Slope (14):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.rsiSlope14}"/>
+
+                            <p:outputLabel value="MACD Histogram Slope (14):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.macdHistSlope14}"/>
+
+                            <p:outputLabel value="Bullish RSI Divergence:" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.bullDiv}"/>
+
+                            <p:outputLabel value="Bearish RSI Divergence:" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.bearDiv}"/>
+
+                            <p:outputLabel value="Bullish MACD Divergence:" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.macdBullDiv}"/>
+
+                            <p:outputLabel value="Bearish MACD Divergence:" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.macdBearDiv}"/>
+
+                            <p:outputLabel value="Parabolic SAR:" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.psar}"/>
+
+                            <p:outputLabel value="PSAR Bullish:" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.psarBull}"/>
+
+                            <p:outputLabel value="PSAR Flip:" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.psarFlip}"/>
+
+                            <p:outputLabel value="ROC (5):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.roc5}"/>
+
+                            <p:outputLabel value="ROC (10):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.roc10}"/>
+
+                            <p:outputLabel value="ROC (20):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.trendIndicators.roc20}"/>
+                        </p:panelGrid>
+                    </p:panel>
 
                     <p:panel header="Commodity Channel Index (CCI)">
                         <p:panelGrid columns="18" layout="tabular">

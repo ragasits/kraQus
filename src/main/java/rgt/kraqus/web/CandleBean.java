@@ -25,6 +25,7 @@ import rgt.kraqus.learn.LearnService;
 public class CandleBean implements Serializable {
 
     private static final long serialVersionUID = 1L;
+    private static final String DETAIL_CACHE_KEY = CandleBean.class.getName() + ".detail";
 
     @Inject
     private LearnService learnService;
@@ -39,15 +40,31 @@ public class CandleBean implements Serializable {
     private String selectedLearn;
 
     /**
-     * get one Candle
+     * Loads the selected candle once per Faces request for the current selection.
      *
-     * @return
+     * @return the selected candle, or {@code null} if none is selected or found
      */
     public CandleDTO getDetail() {
-        if (this.selectedIdHexa == null || this.selectedIdHexa.isEmpty()) {
+        String selectedId = selectedIdHexa;
+        if (selectedId == null || selectedId.isEmpty()) {
             return null;
         }
-        return candleService.get(new ObjectId(selectedIdHexa));
+
+        FacesContext context = FacesContext.getCurrentInstance();
+        if (context == null) {
+            return candleService.get(new ObjectId(selectedId));
+        }
+
+        var attributes = context.getAttributes();
+        var cached = (CachedDetail) attributes.get(DETAIL_CACHE_KEY);
+        if (cached == null || !selectedId.equals(cached.selectedId())) {
+            cached = new CachedDetail(selectedId, candleService.get(new ObjectId(selectedId)));
+            attributes.put(DETAIL_CACHE_KEY, cached);
+        }
+        return cached.candle();
+    }
+
+    private record CachedDetail(String selectedId, CandleDTO candle) {
     }
 
     public Date getSelectedDate() {
