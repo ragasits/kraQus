@@ -15,7 +15,7 @@
         <f:view>
             <h:form id="form1">
                 <ez:globalMenu/>
-                
+
                 <p:blockUI block="form1" trigger="reCanleBtn">
                     <p:graphicImage value="/ajax-loader.gif" />
                 </p:blockUI>                  
@@ -29,10 +29,15 @@
                     <p:autoUpdate />
                 </p:messages>        
 
+                <p:poll id="regenerationPoll" interval="60" process="@this" global="false"
+                        autoStart="#{indexBean.regenerationPending}" stop="#{not indexBean.regenerationPending}"
+                        listener="#{indexBean.onRegenerationPoll}" update="calculated reCanleBtn"/>
+
                 <p:panel>
-                    <p:commandButton id="reCanleBtn" value="Regenerate All Candles" action="#{indexBean.onRegenerateCandle}" update="form1">
+                    <p:commandButton id="reCanleBtn" value="Regenerate All Candles" action="#{indexBean.onRegenerateCandle}"
+                                     process="@this" update="regenerationPoll reCanleBtn" disabled="#{indexBean.regenerationPending}">
                         <p:confirm header="Confirmation" message="Do you want to execute?" icon="pi pi-info-circle"/>
-                    </p:commandButton>                    
+                    </p:commandButton>
                 </p:panel>
 
                 <p:panel header="Params">
@@ -60,7 +65,8 @@
                             <p:outputLabel value="#{indexBean.firstCandleDate}"/>
                             <p:outputLabel value="#{indexBean.lastCandleDate}"/>
                         </p:panelGrid>
-                        <p:panelGrid columns="2" layout="tabular">
+
+                        <p:panelGrid id="calculated" columns="2" layout="tabular">
                             <f:facet name="header">
                                 <h:outputText value="Calculated"/>
                             </f:facet>

@@ -9,6 +9,7 @@ import jakarta.faces.context.FacesContext;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import java.util.Date;
+import java.util.concurrent.RejectedExecutionException;
 import org.eclipse.microprofile.context.ManagedExecutor;
 import rgt.kraqus.MyConfig;
 import rgt.kraqus.MyException;
@@ -33,6 +34,13 @@ import rgt.kraqus.prod.ProdService;
 @Named(value = "indexBean")
 public class IndexBean implements Serializable {
 
+    private static final long serialVersionUID = 1L;
+
+    private volatile boolean regenerationPending;
+    private RegenerationResult regenerationResult; // Guarded by this bean's monitor.
+
+    private record RegenerationResult(boolean succeeded, String message) implements Serializable {}
+
     @Inject
     private ProdService prodService;
 
@@ -40,24 +48,78 @@ public class IndexBean implements Serializable {
     ManagedExecutor executor;
 
     /**
-     * Asynchronously starts the regeneration of all candles and adds UI
-     * messages about progress.
+     * Starts candle regeneration in the background unless a previous run is
+     * still pending in this session.
      */
-    public void onRegenerateCandle() {
+    public synchronized void onRegenerateCandle() {
+        if (regenerationPending) {
+            return;
+        }
+
+        regenerationPending = true;
+        try {
+            executor.execute(this::regenerateCandles);
+        } catch (RejectedExecutionException e) {
+            regenerationPending = false;
+            Log.error("Could not start candle regeneration", e);
+            addErrorMsg("Could not start candle regeneration.");
+            return;
+        }
         addInfoMsg("Candle regeneration started.");
-        executor.submit(() -> {
-            try {
-                Log.info("Start: regenerateAllCandles");
-                prodService.regenerateAllCandles();
-                Log.info("Finish: regenerateAllCandles");
-                addInfoMsg("Candle regeneration done.");
-            } catch (MyException e) {
-                addErrorMsg(e.getMessage());
-            }
-        });
     }
 
-    private static final long serialVersionUID = 1L;
+    /**
+     * Rebuilds the candles on a worker thread and records the outcome for the
+     * next poll without accessing the Faces request.
+     */
+    private void regenerateCandles() {
+        RegenerationResult result;
+        try {
+            Log.info("Start: regenerateAllCandles");
+            prodService.regenerateAllCandles();
+            Log.info("Finish: regenerateAllCandles");
+            result = new RegenerationResult(true, "Candle regeneration done.");
+        } catch (MyException e) {
+            Log.error("Candle regeneration failed", e);
+            result = new RegenerationResult(false, e.getMessage());
+        } catch (RuntimeException e) {
+            Log.error("Candle regeneration failed", e);
+            result = new RegenerationResult(false, "Candle regeneration failed.");
+        }
+        synchronized (this) {
+            regenerationResult = result;
+        }
+    }
+
+    /**
+     * Indicates whether the index page should continue polling.
+     *
+     * @return {@code true} if regeneration is running or its result has not
+     *         yet been reported
+     */
+    public boolean isRegenerationPending() {
+        return regenerationPending;
+    }
+
+    /**
+     * Reports the completed regeneration result as a Faces message and clears
+     * the pending flag to stop polling. Does nothing while no result is ready.
+     */
+    public synchronized void onRegenerationPoll() {
+        RegenerationResult result = regenerationResult;
+        if (result == null) {
+            return;
+        }
+
+        // Publish the outcome on the Faces request, not on the worker thread.
+        if (result.succeeded()) {
+            addInfoMsg(result.message());
+        } else {
+            addErrorMsg(result.message());
+        }
+        regenerationResult = null;
+        regenerationPending = false;
+    }
 
     @Inject
     private MyConfig config;
