@@ -1,13 +1,12 @@
 package rgt.kraqus.calc;
 
 import java.math.BigDecimal;
-import org.bson.codecs.pojo.annotations.BsonIgnore;
+import org.bson.codecs.pojo.annotations.BsonCreator;
 import org.bson.codecs.pojo.annotations.BsonProperty;
 
 /** Mongo-persisted indicator values for one candle. */
 public class TrendDTO {
     private boolean calcTrend;
-    private boolean calcTrendSet;
     private BigDecimal atr14;
     private BigDecimal plusDI14;
     private BigDecimal minusDI14;
@@ -28,22 +27,17 @@ public class TrendDTO {
     private BigDecimal roc10;
     private BigDecimal roc20;
 
-    public boolean isCalcTrend() { return calcTrend; }
-    public void setCalcTrend(boolean calcTrend) {
-        this.calcTrend = calcTrend;
-        this.calcTrendSet = true;
-    }
+    public TrendDTO() {}
 
     // Read the old MongoDB field without writing it back. The new field takes precedence.
-    @BsonIgnore
-    public boolean isLegacyCalculated() { return calcTrend; }
-
-    @BsonProperty("calculated")
-    public void setLegacyCalculated(boolean calculated) {
-        if (!calcTrendSet) {
-            this.calcTrend = calculated;
-        }
+    @BsonCreator
+    public TrendDTO(@BsonProperty("calcTrend") Boolean calcTrend,
+            @BsonProperty("calculated") Boolean calculated) {
+        this.calcTrend = Boolean.TRUE.equals(calcTrend != null ? calcTrend : calculated);
     }
+
+    public boolean isCalcTrend() { return calcTrend; }
+    public void setCalcTrend(boolean calcTrend) { this.calcTrend = calcTrend; }
 
     public BigDecimal getAtr14() { return atr14; }
     public void setAtr14(BigDecimal atr14) { this.atr14 = atr14; }

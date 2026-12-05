@@ -1,34 +1,28 @@
 package rgt.kraqus.calc;
 
 import java.math.BigDecimal;
-import org.bson.codecs.pojo.annotations.BsonIgnore;
+import org.bson.codecs.pojo.annotations.BsonCreator;
 import org.bson.codecs.pojo.annotations.BsonProperty;
 
 /** Mongo-persisted indicator values for one candle. */
 public class OscillatorDTO {
     private boolean calcOscillator;
-    private boolean calcOscillatorSet;
     private BigDecimal stochK14;
     private BigDecimal stochD14;
     private BigDecimal stochRSI14;
     private BigDecimal williamsR14;
 
-    public boolean isCalcOscillator() { return calcOscillator; }
-    public void setCalcOscillator(boolean calcOscillator) {
-        this.calcOscillator = calcOscillator;
-        this.calcOscillatorSet = true;
-    }
+    public OscillatorDTO() {}
 
     // Read the old MongoDB field without writing it back. The new field takes precedence.
-    @BsonIgnore
-    public boolean isLegacyCalculated() { return calcOscillator; }
-
-    @BsonProperty("calculated")
-    public void setLegacyCalculated(boolean calculated) {
-        if (!calcOscillatorSet) {
-            this.calcOscillator = calculated;
-        }
+    @BsonCreator
+    public OscillatorDTO(@BsonProperty("calcOscillator") Boolean calcOscillator,
+            @BsonProperty("calculated") Boolean calculated) {
+        this.calcOscillator = Boolean.TRUE.equals(calcOscillator != null ? calcOscillator : calculated);
     }
+
+    public boolean isCalcOscillator() { return calcOscillator; }
+    public void setCalcOscillator(boolean calcOscillator) { this.calcOscillator = calcOscillator; }
 
     public BigDecimal getStochK14() { return stochK14; }
     public void setStochK14(BigDecimal stochK14) { this.stochK14 = stochK14; }

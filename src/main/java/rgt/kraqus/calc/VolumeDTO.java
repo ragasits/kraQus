@@ -1,34 +1,28 @@
 package rgt.kraqus.calc;
 
 import java.math.BigDecimal;
-import org.bson.codecs.pojo.annotations.BsonIgnore;
+import org.bson.codecs.pojo.annotations.BsonCreator;
 import org.bson.codecs.pojo.annotations.BsonProperty;
 
 /** Mongo-persisted indicator values for one candle. */
 public class VolumeDTO {
     private boolean calcVolume;
-    private boolean calcVolumeSet;
     private BigDecimal obv;
     private BigDecimal mfi14;
     private BigDecimal cmf20;
     private BigDecimal adLine;
 
-    public boolean isCalcVolume() { return calcVolume; }
-    public void setCalcVolume(boolean calcVolume) {
-        this.calcVolume = calcVolume;
-        this.calcVolumeSet = true;
-    }
+    public VolumeDTO() {}
 
     // Read the old MongoDB field without writing it back. The new field takes precedence.
-    @BsonIgnore
-    public boolean isLegacyCalculated() { return calcVolume; }
-
-    @BsonProperty("calculated")
-    public void setLegacyCalculated(boolean calculated) {
-        if (!calcVolumeSet) {
-            this.calcVolume = calculated;
-        }
+    @BsonCreator
+    public VolumeDTO(@BsonProperty("calcVolume") Boolean calcVolume,
+            @BsonProperty("calculated") Boolean calculated) {
+        this.calcVolume = Boolean.TRUE.equals(calcVolume != null ? calcVolume : calculated);
     }
+
+    public boolean isCalcVolume() { return calcVolume; }
+    public void setCalcVolume(boolean calcVolume) { this.calcVolume = calcVolume; }
 
     public BigDecimal getObv() { return obv; }
     public void setObv(BigDecimal obv) { this.obv = obv; }

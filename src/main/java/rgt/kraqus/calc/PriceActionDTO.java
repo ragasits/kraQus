@@ -1,13 +1,12 @@
 package rgt.kraqus.calc;
 
 import java.math.BigDecimal;
-import org.bson.codecs.pojo.annotations.BsonIgnore;
+import org.bson.codecs.pojo.annotations.BsonCreator;
 import org.bson.codecs.pojo.annotations.BsonProperty;
 
 /** Mongo-persisted indicator values for one candle. */
 public class PriceActionDTO {
     private boolean calcPriceAction;
-    private boolean calcPriceActionSet;
     private Boolean fractalDown;
     private Boolean fractalUp;
     private Integer barsSinceFractalDown;
@@ -22,22 +21,17 @@ public class PriceActionDTO {
     private BigDecimal bollingerPctB;
     private BigDecimal donchianPctB20;
 
-    public boolean isCalcPriceAction() { return calcPriceAction; }
-    public void setCalcPriceAction(boolean calcPriceAction) {
-        this.calcPriceAction = calcPriceAction;
-        this.calcPriceActionSet = true;
-    }
+    public PriceActionDTO() {}
 
     // Read the old MongoDB field without writing it back. The new field takes precedence.
-    @BsonIgnore
-    public boolean isLegacyCalculated() { return calcPriceAction; }
-
-    @BsonProperty("calculated")
-    public void setLegacyCalculated(boolean calculated) {
-        if (!calcPriceActionSet) {
-            this.calcPriceAction = calculated;
-        }
+    @BsonCreator
+    public PriceActionDTO(@BsonProperty("calcPriceAction") Boolean calcPriceAction,
+            @BsonProperty("calculated") Boolean calculated) {
+        this.calcPriceAction = Boolean.TRUE.equals(calcPriceAction != null ? calcPriceAction : calculated);
     }
+
+    public boolean isCalcPriceAction() { return calcPriceAction; }
+    public void setCalcPriceAction(boolean calcPriceAction) { this.calcPriceAction = calcPriceAction; }
 
     public Boolean getFractalDown() { return fractalDown; }
     public void setFractalDown(Boolean fractalDown) { this.fractalDown = fractalDown; }
