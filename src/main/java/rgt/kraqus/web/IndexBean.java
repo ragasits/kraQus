@@ -13,6 +13,7 @@ import java.util.concurrent.RejectedExecutionException;
 import org.eclipse.microprofile.context.ManagedExecutor;
 import rgt.kraqus.MyConfig;
 import rgt.kraqus.MyException;
+import rgt.kraqus.calc.AtrService;
 import rgt.kraqus.calc.BollingerService;
 import rgt.kraqus.calc.CandleDTO;
 import rgt.kraqus.calc.CandleService;
@@ -20,7 +21,6 @@ import rgt.kraqus.calc.CciService;
 import rgt.kraqus.calc.MacdService;
 import rgt.kraqus.calc.MovingAverageService;
 import rgt.kraqus.calc.RsiService;
-import rgt.kraqus.calc.TrendService;
 import rgt.kraqus.get.TradePairDTO;
 import rgt.kraqus.get.TradeService;
 import rgt.kraqus.prod.ProdService;
@@ -36,90 +36,21 @@ public class IndexBean implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    private volatile boolean regenerationPending;
-    private RegenerationResult regenerationResult; // Guarded by this bean's monitor.
+    private volatile boolean candleJobPending;
+    private CandleJobResult candleJobResult; // Guarded by this bean's monitor.
 
-    private record RegenerationResult(boolean succeeded, String message) implements Serializable {}
+    private record CandleJobResult(boolean succeeded, String message) implements Serializable {}
+
+    @FunctionalInterface
+    private interface CandleJob {
+        void run() throws MyException;
+    }
 
     @Inject
     private ProdService prodService;
 
     @Inject
     ManagedExecutor executor;
-
-    /**
-     * Starts candle regeneration in the background unless a previous run is
-     * still pending in this session.
-     */
-    public synchronized void onRegenerateCandle() {
-        if (regenerationPending) {
-            return;
-        }
-
-        regenerationPending = true;
-        try {
-            executor.execute(this::regenerateCandles);
-        } catch (RejectedExecutionException e) {
-            regenerationPending = false;
-            Log.error("Could not start candle regeneration", e);
-            addErrorMsg("Could not start candle regeneration.");
-            return;
-        }
-        addInfoMsg("Candle regeneration started.");
-    }
-
-    /**
-     * Rebuilds the candles on a worker thread and records the outcome for the
-     * next poll without accessing the Faces request.
-     */
-    private void regenerateCandles() {
-        RegenerationResult result;
-        try {
-            Log.info("Start: regenerateAllCandles");
-            prodService.regenerateAllCandles();
-            Log.info("Finish: regenerateAllCandles");
-            result = new RegenerationResult(true, "Candle regeneration done.");
-        } catch (MyException e) {
-            Log.error("Candle regeneration failed", e);
-            result = new RegenerationResult(false, e.getMessage());
-        } catch (RuntimeException e) {
-            Log.error("Candle regeneration failed", e);
-            result = new RegenerationResult(false, "Candle regeneration failed.");
-        }
-        synchronized (this) {
-            regenerationResult = result;
-        }
-    }
-
-    /**
-     * Indicates whether the index page should continue polling.
-     *
-     * @return {@code true} if regeneration is running or its result has not
-     *         yet been reported
-     */
-    public boolean isRegenerationPending() {
-        return regenerationPending;
-    }
-
-    /**
-     * Reports the completed regeneration result as a Faces message and clears
-     * the pending flag to stop polling. Does nothing while no result is ready.
-     */
-    public synchronized void onRegenerationPoll() {
-        RegenerationResult result = regenerationResult;
-        if (result == null) {
-            return;
-        }
-
-        // Publish the outcome on the Faces request, not on the worker thread.
-        if (result.succeeded()) {
-            addInfoMsg(result.message());
-        } else {
-            addErrorMsg(result.message());
-        }
-        regenerationResult = null;
-        regenerationPending = false;
-    }
 
     @Inject
     private MyConfig config;
@@ -146,7 +77,7 @@ public class IndexBean implements Serializable {
     private RsiService rsiService;
 
     @Inject
-    private TrendService trendService;
+    private AtrService atrService;
 
     public boolean isRunProduction() {
         return config.isRunProduction();
@@ -228,8 +159,89 @@ public class IndexBean implements Serializable {
         return cciService.countCalculatedCci();
     }
 
-    public long getCalculatedTrendCount() {
-        return trendService.countCalculatedTrend();
+    public long getCalculatedAtrCount() {
+        return atrService.countCalculatedAtr();
+    }
+
+    public void onRegenerateCandle() {
+        startCandleJob("Candle regeneration", () -> prodService.regenerateAllCandles());
+    }
+
+    public void onCalcOnlyAtr() {
+        startCandleJob("ATR recalculation", () -> atrService.calcOnlyAtr());
+    }
+
+    /**
+     * Submits a candle job to the managed executor unless this session already
+     * has a running job or an outcome that has not yet been reported. Reports
+     * whether submission succeeded and clears the pending flag if rejected.
+     *
+     * @param name the job label used in logs and Faces messages
+     * @param job the candle operation to run in the background
+     */
+    private synchronized void startCandleJob(String name, CandleJob job) {
+        if (candleJobPending) {
+            return;
+        }
+
+        candleJobPending = true;
+        try {
+            executor.execute(() -> runCandleJob(name, job));
+        } catch (RejectedExecutionException e) {
+            candleJobPending = false;
+            Log.error("Could not start: " + name, e);
+            addErrorMsg(name + " could not be started.");
+            return;
+        }
+        addInfoMsg(name + " started.");
+    }
+
+    /**
+     * Runs the candle operation on the executor and records its success or
+     * failure for {@link #onCandleJobPoll()} to report on a Faces request.
+     * The job stays pending until the poll reports the outcome.
+     *
+     * @param name the job label used in logs and outcome messages
+     * @param job the candle operation to execute
+     */
+    private void runCandleJob(String name, CandleJob job) {
+        CandleJobResult result;
+        try {
+            Log.info("Start: " + name);
+            job.run();
+            Log.info("Finish: " + name);
+            result = new CandleJobResult(true, name + " done.");
+        } catch (MyException e) {
+            Log.error(name + " failed", e);
+            result = new CandleJobResult(false, e.getMessage());
+        } catch (RuntimeException e) {
+            Log.error(name + " failed", e);
+            result = new CandleJobResult(false, name + " failed.");
+        }
+        synchronized (this) {
+            candleJobResult = result;
+        }
+    }
+
+    /** Returns whether a candle job is running or its result has not yet been reported. */
+    public boolean isCandleJobPending() {
+        return candleJobPending;
+    }
+
+    /** Reports the outcome on the Faces request and clears the pending flag to stop polling. */
+    public synchronized void onCandleJobPoll() {
+        CandleJobResult result = candleJobResult;
+        if (result == null) {
+            return;
+        }
+
+        if (result.succeeded()) {
+            addInfoMsg(result.message());
+        } else {
+            addErrorMsg(result.message());
+        }
+        candleJobResult = null;
+        candleJobPending = false;
     }
 
     /**

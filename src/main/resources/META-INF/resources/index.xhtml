@@ -16,7 +16,7 @@
             <h:form id="form1">
                 <ez:globalMenu/>
 
-                <p:blockUI block="form1" trigger="reCanleBtn">
+                <p:blockUI block="form1" trigger="reCanleBtn, calcAtrBtn">
                     <p:graphicImage value="/ajax-loader.gif" />
                 </p:blockUI>                  
 
@@ -29,14 +29,20 @@
                     <p:autoUpdate />
                 </p:messages>        
 
-                <p:poll id="regenerationPoll" interval="60" process="@this" global="false"
-                        autoStart="#{indexBean.regenerationPending}" stop="#{not indexBean.regenerationPending}"
-                        listener="#{indexBean.onRegenerationPoll}" update="calculated reCanleBtn"/>
+                <p:poll id="candleJobPoll" interval="60" process="@this" global="false"
+                        autoStart="#{indexBean.candleJobPending}" stop="#{not indexBean.candleJobPending}"
+                        listener="#{indexBean.onCandleJobPoll}" update="calculated reCanleBtn calcAtrBtn"/>
 
-                <p:panel>
-                    <p:commandButton id="reCanleBtn" value="Regenerate All Candles" action="#{indexBean.onRegenerateCandle}"
-                                     process="@this" update="regenerationPoll reCanleBtn" disabled="#{indexBean.regenerationPending}">
+                <p:panel>                    
+                    <p:outputLabel value="Recalculate: "/>
+                    
+                    <p:commandButton id="reCanleBtn" value="All Candles" action="#{indexBean.onRegenerateCandle}"
+                                     process="@this" update="candleJobPoll reCanleBtn calcAtrBtn" disabled="#{indexBean.candleJobPending}">
                         <p:confirm header="Confirmation" message="Do you want to execute?" icon="pi pi-info-circle"/>
+                    </p:commandButton>
+                    <p:commandButton id="calcAtrBtn" value="ATR" action="#{indexBean.onCalcOnlyAtr}"
+                                     process="@this" update="candleJobPoll reCanleBtn calcAtrBtn" disabled="#{indexBean.candleJobPending}">
+                        <p:confirm header="Confirmation" message="Recalculate ATR for all candles?" icon="pi pi-info-circle"/>
                     </p:commandButton>
                 </p:panel>
 
@@ -88,8 +94,8 @@
                             <h:outputText value="CalcCCI:" style="font-weight: bold"/>
                             <h:outputText value="#{indexBean.calculatedCciCount}"/>
 
-                            <h:outputText value="CalcTrend:" style="font-weight: bold"/>
-                            <h:outputText value="#{indexBean.calculatedTrendCount}"/>
+                            <h:outputText value="CalcAtr:" style="font-weight: bold"/>
+                            <h:outputText value="#{indexBean.calculatedAtrCount}"/>
                         </p:panelGrid>
                     </div>
                 </p:panel>

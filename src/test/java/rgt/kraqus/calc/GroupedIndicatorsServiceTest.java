@@ -19,14 +19,10 @@ class GroupedIndicatorsServiceTest {
             rsi[i] = 40 + i;
         }
 
-        double[] atr = IndicatorSupport.nanArray(n);
-        TrendService.calculateAtr(high, low, close, 14, atr);
         double[][] dmi14 = TrendService.dmi(high, low, close, 14);
         double[] stochK = OscillatorService.stochasticK(high, low, close, 14);
         double[] stochRsi = OscillatorService.stochasticRsi(rsi, 14);
 
-        assertTrue(Double.isNaN(atr[12]));
-        assertEquals(2.0, atr[13], 1e-10);
         assertTrue(Double.isNaN(dmi14[2][27]));
         assertEquals(100.0, dmi14[2][28], 1e-10);
         assertTrue(Double.isNaN(stochK[12]));

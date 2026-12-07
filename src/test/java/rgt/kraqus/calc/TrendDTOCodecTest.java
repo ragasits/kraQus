@@ -45,18 +45,23 @@ class TrendDTOCodecTest {
     }
 
     @Test
-    void readsCandlesWithLegacyAtrWithoutWritingItBack() {
+    void ignoresLegacyTrendAtrAndPreservesStandaloneAtr() {
         BsonDocument legacy = BsonDocument.parse("""
-                { "atr": { "calcAtr": true, "atrValue": 13 },
-                  "trendIndicators": { "atr14": { "$numberDecimal": "12.5" } } }
+                { "atr": { "calcAtr": true, "atrValue": 13, "atr14": { "$numberDecimal": "15.5" } },
+                  "trendIndicators": { "atr14": { "$numberDecimal": "12.5" },
+                                       "plusDI14": { "$numberDecimal": "20.0" } } }
                 """);
         CandleDTO candle = codec.decode(new BsonDocumentReader(legacy), DecoderContext.builder().build());
-        assertEquals(new BigDecimal("12.5"), candle.getTrendIndicators().getAtr14());
+        assertTrue(candle.getAtr().isCalcAtr());
+        assertEquals(new BigDecimal("15.5"), candle.getAtr().getAtr14());
+        assertEquals(new BigDecimal("20.0"), candle.getTrendIndicators().getPlusDI14());
 
         BsonDocument encoded = new BsonDocument();
         codec.encode(new BsonDocumentWriter(encoded), candle, EncoderContext.builder().build());
-        assertFalse(encoded.containsKey("atr"));
-        assertTrue(encoded.getDocument("trendIndicators").containsKey("atr14"));
+        assertFalse(encoded.getDocument("trendIndicators").containsKey("atr14"));
+        assertFalse(encoded.getDocument("atr").containsKey("atrValue"));
+        assertEquals(new BigDecimal("15.5"), encoded.getDocument("atr")
+                .getDecimal128("atr14").getValue().bigDecimalValue());
     }
 
     private CandleDTO decode(String trendDocument) {

@@ -36,6 +36,8 @@ public class CandleDTO {
     private RsiDTO rsi;
     private MacdDTO macd;
     private CciDTO cci;
+    private AtrDTO atr;
+    
     private TrendDTO trendIndicators;
     private OscillatorDTO oscillatorIndicators;
     private VolumeDTO volumeIndicators;
@@ -67,6 +69,9 @@ public class CandleDTO {
         this.movingAverage = new MovingAverageDTO();
         this.macd = new MacdDTO();
         this.cci = new CciDTO();
+        this.atr = new AtrDTO();
+        
+        
         this.trendIndicators = new TrendDTO();
         this.oscillatorIndicators = new OscillatorDTO();
         this.volumeIndicators = new VolumeDTO();
@@ -313,5 +318,11 @@ public class CandleDTO {
         this.priceActionIndicators = priceActionIndicators;
     }
 
-    
+    public AtrDTO getAtr() {
+        return atr;
+    }
+
+    public void setAtr(AtrDTO atr) {
+        this.atr = atr;
+    }
 }

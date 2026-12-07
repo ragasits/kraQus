@@ -7,9 +7,11 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.eclipse.microprofile.context.ManagedExecutor;
 import org.junit.jupiter.api.Test;
 import rgt.kraqus.MyException;
+import rgt.kraqus.calc.AtrService;
 import rgt.kraqus.prod.ProdService;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -27,7 +29,7 @@ class IndexBeanTest {
                 // No database access.
             }
         });
-        assertFalse(bean.isRegenerationPending());
+        assertFalse(bean.isCandleJobPending());
 
         try (var request = new TestFacesContext()) {
             bean.onRegenerateCandle();
@@ -37,18 +39,18 @@ class IndexBeanTest {
         }
 
         try (var request = new TestFacesContext()) {
-            bean.onRegenerationPoll();
-            assertTrue(bean.isRegenerationPending());
+            bean.onCandleJobPoll();
+            assertTrue(bean.isCandleJobPending());
             assertTrue(request.messages.isEmpty());
         }
 
         jobs.remove().run(); // The worker runs without a Faces request.
-        assertTrue(bean.isRegenerationPending());
+        assertTrue(bean.isCandleJobPending());
 
         try (var request = new TestFacesContext()) {
-            bean.onRegenerationPoll();
-            bean.onRegenerationPoll();
-            assertFalse(bean.isRegenerationPending());
+            bean.onCandleJobPoll();
+            bean.onCandleJobPoll();
+            assertFalse(bean.isCandleJobPending());
             assertEquals(1, request.messages.size());
             assertEquals("Candle regeneration done.", request.messages.getFirst().getSummary());
         }
@@ -68,13 +70,75 @@ class IndexBeanTest {
         jobs.remove().run();
 
         try (var request = new TestFacesContext()) {
-            bean.onRegenerationPoll();
-            assertFalse(bean.isRegenerationPending());
+            bean.onCandleJobPoll();
+            assertFalse(bean.isCandleJobPending());
             assertEquals(1, request.messages.size());
             var message = request.messages.getFirst();
             assertEquals(FacesMessage.SEVERITY_ERROR, message.getSeverity());
             assertEquals("No trades to regenerate.", message.getSummary());
         }
+    }
+
+    @Test
+    void runsAtrInBackgroundAndBlocksOtherCandleJobsUntilResultIsReported() throws ReflectiveOperationException {
+        var bean = createBean(null);
+        var runs = new AtomicInteger();
+        setAtrService(bean, new AtrService() {
+            @Override
+            public void calcOnlyAtr() {
+                runs.incrementAndGet();
+            }
+        });
+
+        try (var request = new TestFacesContext()) {
+            bean.onCalcOnlyAtr();
+            bean.onCalcOnlyAtr();
+            bean.onRegenerateCandle();
+            assertTrue(bean.isCandleJobPending());
+            assertEquals(1, jobs.size());
+            assertEquals(0, runs.get());
+            assertEquals("ATR recalculation started.", request.messages.getFirst().getSummary());
+        }
+
+        jobs.remove().run();
+        assertEquals(1, runs.get());
+        assertTrue(bean.isCandleJobPending());
+
+        try (var request = new TestFacesContext()) {
+            bean.onCandleJobPoll();
+            assertFalse(bean.isCandleJobPending());
+            assertEquals("ATR recalculation done.", request.messages.getFirst().getSummary());
+        }
+    }
+
+    @Test
+    void reportsAtrFailureAndStopsPolling() throws ReflectiveOperationException {
+        var bean = createBean(null);
+        setAtrService(bean, new AtrService() {
+            @Override
+            public void calcOnlyAtr() {
+                throw new IllegalStateException("Test failure");
+            }
+        });
+
+        try (var request = new TestFacesContext()) {
+            bean.onCalcOnlyAtr();
+        }
+        jobs.remove().run();
+
+        try (var request = new TestFacesContext()) {
+            bean.onCandleJobPoll();
+            assertFalse(bean.isCandleJobPending());
+            var message = request.messages.getFirst();
+            assertEquals(FacesMessage.SEVERITY_ERROR, message.getSeverity());
+            assertEquals("ATR recalculation failed.", message.getSummary());
+        }
+    }
+
+    private void setAtrService(IndexBean bean, AtrService service) throws ReflectiveOperationException {
+        var field = IndexBean.class.getDeclaredField("atrService");
+        field.setAccessible(true);
+        field.set(bean, service);
     }
 
     private IndexBean createBean(ProdService service) throws ReflectiveOperationException {

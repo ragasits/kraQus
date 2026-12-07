@@ -7,6 +7,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import rgt.kraqus.calc.AtrDTO;
 import rgt.kraqus.calc.CandleDTO;
 import rgt.kraqus.calc.OscillatorDTO;
 import rgt.kraqus.calc.PriceActionDTO;
@@ -238,8 +239,10 @@ public class ExportOneCandleService {
     }
 
     private void setAdditionalIndicatorValues(CandleDTO dto, DenseInstance instance, Instances instances) {
+        AtrDTO atr = dto.getAtr();
+        setNumeric(instance, instances, "atr14", atr != null && atr.isCalcAtr() ? atr.getAtr14() : null);
+
         TrendDTO trend = dto.getTrendIndicators();
-        setNumeric(instance, instances, "atr14", trend == null ? null : trend.getAtr14());
         setNumeric(instance, instances, "plusDI14", trend == null ? null : trend.getPlusDI14());
         setNumeric(instance, instances, "minusDI14", trend == null ? null : trend.getMinusDI14());
         setNumeric(instance, instances, "adx14", trend == null ? null : trend.getAdx14());

@@ -24,7 +24,7 @@ kraQus is a Quarkus-based Java application for importing Kraken market trades, g
   - MACD
   - Bollinger Bands
   - CCI
-  - ATR (14), as part of the trend indicators
+  - ATR (14), calculated separately from the trend indicators
 - Export candle/indicator data for machine-learning workflows.
 - Load local WEKA `.model` files and run predictions.
 - Save generated buy/sell/none learning signals.

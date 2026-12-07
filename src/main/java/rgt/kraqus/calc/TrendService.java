@@ -11,14 +11,13 @@ import org.bson.conversions.Bson;
 import rgt.kraqus.MyConfig;
 
 /**
- * Calculates and stores candle trend indicators: average true range (ATR),
- * directional movement and ADX, Parabolic SAR, rate of change, and divergence
+ * Calculates and stores candle trend indicators: directional movement and ADX,
+ * Parabolic SAR, rate of change, and divergence
  * between price changes and changes in RSI or the MACD histogram.
  */
 @ApplicationScoped
 public class TrendService {
 
-    private static final int ATR_PERIOD = 14;
     private static final int DMI_PERIOD = 14;
     private static final String FLAG = "trendIndicators.calcTrend";
     private static final String LEGACY_FLAG = "trendIndicators.calculated";
@@ -63,8 +62,6 @@ public class TrendService {
         double[] rsi = IndicatorSupport.values(candles, IndicatorSupport.Value.RSI);
         double[] macd = IndicatorSupport.values(candles, IndicatorSupport.Value.MACD_HISTOGRAM);
 
-        double[] atr = IndicatorSupport.nanArray(n);
-        calculateAtr(high, low, close, ATR_PERIOD, atr);
         double[][] dmi14 = dmi(high, low, close, DMI_PERIOD);
         double[] adx28 = dmi(high, low, close, 28)[2];
         double[] adxFalling = IndicatorSupport.nanArray(n);
@@ -107,7 +104,6 @@ public class TrendService {
             if (d == null || d.isCalcTrend()) {
                 continue;
             }
-            d.setAtr14(IndicatorSupport.decimal(atr[i]));
             d.setPlusDI14(IndicatorSupport.decimal(dmi14[0][i]));
             d.setMinusDI14(IndicatorSupport.decimal(dmi14[1][i]));
             d.setAdx14(IndicatorSupport.decimal(dmi14[2][i]));
@@ -128,45 +124,6 @@ public class TrendService {
             d.setRoc20(IndicatorSupport.decimal(roc20[i]));
             d.setCalcTrend(true);
             config.getCandleColl().replaceOne(eq("_id", candle.getId()), candle);
-        }
-    }
-
-    /**
-     * Computes average true range using an initial simple average followed by Wilder smoothing.
-     *
-     * @param high the chronological highs
-     * @param low the chronological lows
-     * @param close the chronological closing prices
-     * @param period the number of candles in the smoothing period
-     * @param out the output series, prefilled with {@link Double#NaN} for unavailable values
-     */
-    static void calculateAtr(double[] high, double[] low, double[] close, int period, double[] out) {
-        double[] tr = IndicatorSupport.nanArray(high.length);
-        for (int i = 0; i < high.length; i++) {
-            if (!IndicatorSupport.valid(high[i]) || !IndicatorSupport.valid(low[i])) {
-                continue;
-            }
-            if (i == 0) {
-                tr[i] = high[i] - low[i];
-            } else if (IndicatorSupport.valid(close[i - 1])) {
-                tr[i] = Math.max(high[i] - low[i], Math.max(Math.abs(high[i] - close[i - 1]), Math.abs(low[i] - close[i - 1])));
-            }
-        }
-        if (high.length < period) {
-            return;
-        }
-        double sum = 0;
-        for (int i = 0; i < period; i++) {
-            if (!IndicatorSupport.valid(tr[i])) {
-                return;
-            }
-            sum += tr[i];
-        }
-        out[period - 1] = sum / period;
-        for (int i = period; i < high.length; i++) {
-            if (IndicatorSupport.valid(tr[i]) && IndicatorSupport.valid(out[i - 1])) {
-                out[i] = (out[i - 1] * (period - 1) + tr[i]) / period;
-            }
         }
     }
 

@@ -7,7 +7,6 @@ import org.bson.codecs.pojo.annotations.BsonProperty;
 /** Mongo-persisted indicator values for one candle. */
 public class TrendDTO {
     private boolean calcTrend;
-    private BigDecimal atr14;
     private BigDecimal plusDI14;
     private BigDecimal minusDI14;
     private BigDecimal adx14;
@@ -39,8 +38,6 @@ public class TrendDTO {
     public boolean isCalcTrend() { return calcTrend; }
     public void setCalcTrend(boolean calcTrend) { this.calcTrend = calcTrend; }
 
-    public BigDecimal getAtr14() { return atr14; }
-    public void setAtr14(BigDecimal atr14) { this.atr14 = atr14; }
     public BigDecimal getPlusDI14() { return plusDI14; }
     public void setPlusDI14(BigDecimal plusDI14) { this.plusDI14 = plusDI14; }
     public BigDecimal getMinusDI14() { return minusDI14; }

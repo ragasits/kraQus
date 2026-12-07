@@ -105,6 +105,9 @@
                         <p:outputLabel value="CalcCCI"/>
                         <p:selectBooleanCheckbox value="#{candleBean.detail.cci.calcCci}"/>  
 
+                        <p:outputLabel value="CalcATR:"/>
+                        <p:selectBooleanCheckbox value="#{candleBean.detail.atr.calcAtr}" disabled="true"/>
+
                         <p:outputLabel value="CalcTrend"/>
                         <p:selectBooleanCheckbox value="#{candleBean.detail.trendIndicators.calcTrend}"/>  
                     </p:panelGrid>
@@ -180,11 +183,18 @@
 
                     </p:panelGrid>
 
+                    <p:panel header="Average True Range (ATR)">
+                        <p:panelGrid columns="4" layout="tabular">
+                            <p:outputLabel value="True Range (TR):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.atr.tr}"/>
+
+                            <p:outputLabel value="ATR (14):" style="font-weight: bold"/>
+                            <h:outputText value="#{candleBean.detail.atr.atr14}"/>
+                        </p:panelGrid>
+                    </p:panel>
+
                     <p:panel header="Trend Indicators">
                         <p:panelGrid columns="10" layout="tabular">
-                            <p:outputLabel value="ATR (14):" style="font-weight: bold"/>
-                            <h:outputText value="#{candleBean.detail.trendIndicators.atr14}"/>
-
                             <p:outputLabel value="+DI (14):" style="font-weight: bold"/>
                             <h:outputText value="#{candleBean.detail.trendIndicators.plusDI14}"/>
 

@@ -51,6 +51,9 @@ public class CandleService {
 
     @Inject
     CciService cciService;
+    
+    @Inject
+    AtrService atrService;
 
     /**
      * Counts candles marked as calculated.
@@ -363,6 +366,7 @@ public class CandleService {
         rsiService.calculateRsi();  
         macdService.calculateMacd();
         cciService.calculateCci();
+        atrService.calculateAtr();
 
         //trendService.calculateTrend();
         //oscillatorService.calculateOscillator();
