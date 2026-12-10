@@ -9,10 +9,6 @@ import java.util.Date;
 import java.util.List;
 import rgt.kraqus.calc.AtrDTO;
 import rgt.kraqus.calc.CandleDTO;
-import rgt.kraqus.calc.OscillatorDTO;
-import rgt.kraqus.calc.PriceActionDTO;
-import rgt.kraqus.calc.TrendDTO;
-import rgt.kraqus.calc.VolumeDTO;
 import rgt.kraqus.calc.CandleService;
 import rgt.kraqus.learn.LearnDTO;
 import rgt.kraqus.learn.LearnService;
@@ -134,7 +130,7 @@ public class ExportOneCandleService {
         attributes.add(new Attribute("overSold", booleanValues));
 
         if (includeAdditionalIndicators) {
-            addAdditionalIndicatorAttributes(attributes, booleanValues);
+            addAdditionalIndicatorAttributes(attributes);
         }
 
         ArrayList<String> tradeValues = new ArrayList<>();
@@ -146,26 +142,14 @@ public class ExportOneCandleService {
         return attributes;
     }
 
-    private void addAdditionalIndicatorAttributes(ArrayList<Attribute> attributes, ArrayList<String> booleanValues) {
-        String[] numeric = {
-            "atr14", "plusDI14", "minusDI14", "adx14", "adx28",
-            "priceSlope14", "rsiSlope14", "macdHistSlope14", "psar", "roc5", "roc10", "roc20",
-            "stochK14", "stochD14", "stochRSI14", "williamsR14",
-            "obv", "mfi14", "cmf20", "adLine",
-            "barsSinceFractalDown", "barsSinceFractalUp", "distSwingLow", "distSwingHigh",
-            "bollingerPctB", "donchianPctB20"
-        };
-        String[] nominal = {
-            "adxFalling", "bullDiv", "bearDiv", "macdBullDiv", "macdBearDiv", "psarBull", "psarFlip",
-            "fractalDown", "fractalUp", "bullHammer", "bearShootingStar", "bullEngulfing",
-            "bearEngulfing", "doji"
-        };
-        for (String name : numeric) {
-            attributes.add(new Attribute(name));
-        }
-        for (String name : nominal) {
-            attributes.add(new Attribute(name, booleanValues));
-        }
+    /**
+     * Adds the standalone ATR fields to the extended export schema.
+     *
+     * @param attributes the Weka attributes being assembled for the export
+     */
+    private void addAdditionalIndicatorAttributes(ArrayList<Attribute> attributes) {
+        attributes.add(new Attribute("tr"));
+        attributes.add(new Attribute("atr14"));
     }
 
     /**
@@ -238,65 +222,41 @@ public class ExportOneCandleService {
         return instance;
     }
 
+    /**
+     * Populates the optional ATR export attributes from the candle's ATR data.
+     *
+     * @param dto candle containing the additional indicator values
+     * @param instance WEKA instance receiving the values
+     * @param instances dataset that defines the export attributes
+     */
     private void setAdditionalIndicatorValues(CandleDTO dto, DenseInstance instance, Instances instances) {
         AtrDTO atr = dto.getAtr();
+        setNumeric(instance, instances, "tr", atr == null ? null : atr.getTr());
         setNumeric(instance, instances, "atr14", atr != null && atr.isCalcAtr() ? atr.getAtr14() : null);
 
-        TrendDTO trend = dto.getTrendIndicators();
-        setNumeric(instance, instances, "plusDI14", trend == null ? null : trend.getPlusDI14());
-        setNumeric(instance, instances, "minusDI14", trend == null ? null : trend.getMinusDI14());
-        setNumeric(instance, instances, "adx14", trend == null ? null : trend.getAdx14());
-        setNumeric(instance, instances, "adx28", trend == null ? null : trend.getAdx28());
-        setBoolean(instance, instances, "adxFalling", trend == null ? null : trend.getAdxFalling());
-        setNumeric(instance, instances, "priceSlope14", trend == null ? null : trend.getPriceSlope14());
-        setNumeric(instance, instances, "rsiSlope14", trend == null ? null : trend.getRsiSlope14());
-        setNumeric(instance, instances, "macdHistSlope14", trend == null ? null : trend.getMacdHistSlope14());
-        setBoolean(instance, instances, "bullDiv", trend == null ? null : trend.getBullDiv());
-        setBoolean(instance, instances, "bearDiv", trend == null ? null : trend.getBearDiv());
-        setBoolean(instance, instances, "macdBullDiv", trend == null ? null : trend.getMacdBullDiv());
-        setBoolean(instance, instances, "macdBearDiv", trend == null ? null : trend.getMacdBearDiv());
-        setNumeric(instance, instances, "psar", trend == null ? null : trend.getPsar());
-        setBoolean(instance, instances, "psarBull", trend == null ? null : trend.getPsarBull());
-        setBoolean(instance, instances, "psarFlip", trend == null ? null : trend.getPsarFlip());
-        setNumeric(instance, instances, "roc5", trend == null ? null : trend.getRoc5());
-        setNumeric(instance, instances, "roc10", trend == null ? null : trend.getRoc10());
-        setNumeric(instance, instances, "roc20", trend == null ? null : trend.getRoc20());
-
-        OscillatorDTO oscillator = dto.getOscillatorIndicators();
-        setNumeric(instance, instances, "stochK14", oscillator == null ? null : oscillator.getStochK14());
-        setNumeric(instance, instances, "stochD14", oscillator == null ? null : oscillator.getStochD14());
-        setNumeric(instance, instances, "stochRSI14", oscillator == null ? null : oscillator.getStochRSI14());
-        setNumeric(instance, instances, "williamsR14", oscillator == null ? null : oscillator.getWilliamsR14());
-
-        VolumeDTO volume = dto.getVolumeIndicators();
-        setNumeric(instance, instances, "obv", volume == null ? null : volume.getObv());
-        setNumeric(instance, instances, "mfi14", volume == null ? null : volume.getMfi14());
-        setNumeric(instance, instances, "cmf20", volume == null ? null : volume.getCmf20());
-        setNumeric(instance, instances, "adLine", volume == null ? null : volume.getAdLine());
-
-        PriceActionDTO price = dto.getPriceActionIndicators();
-        setBoolean(instance, instances, "fractalDown", price == null ? null : price.getFractalDown());
-        setBoolean(instance, instances, "fractalUp", price == null ? null : price.getFractalUp());
-        setNumeric(instance, instances, "barsSinceFractalDown", price == null || price.getBarsSinceFractalDown() == null
-                ? null : BigDecimal.valueOf(price.getBarsSinceFractalDown()));
-        setNumeric(instance, instances, "barsSinceFractalUp", price == null || price.getBarsSinceFractalUp() == null
-                ? null : BigDecimal.valueOf(price.getBarsSinceFractalUp()));
-        setNumeric(instance, instances, "distSwingLow", price == null ? null : price.getDistSwingLow());
-        setNumeric(instance, instances, "distSwingHigh", price == null ? null : price.getDistSwingHigh());
-        setBoolean(instance, instances, "bullHammer", price == null ? null : price.getBullHammer());
-        setBoolean(instance, instances, "bearShootingStar", price == null ? null : price.getBearShootingStar());
-        setBoolean(instance, instances, "bullEngulfing", price == null ? null : price.getBullEngulfing());
-        setBoolean(instance, instances, "bearEngulfing", price == null ? null : price.getBearEngulfing());
-        setBoolean(instance, instances, "doji", price == null ? null : price.getDoji());
-        setNumeric(instance, instances, "bollingerPctB", price == null ? null : price.getBollingerPctB());
-        setNumeric(instance, instances, "donchianPctB20", price == null ? null : price.getDonchianPctB20());
     }
 
+    /**
+     * Sets a numeric attribute, marking it missing when no value is available.
+     *
+     * @param instance WEKA instance to update
+     * @param instances dataset defining the attribute
+     * @param name attribute name
+     * @param value numeric value, or {@code null} to mark the attribute missing
+     */
     private static void setNumeric(DenseInstance instance, Instances instances, String name, BigDecimal value) {
         if (value == null) instance.setMissing(instances.attribute(name));
         else instance.setValue(instances.attribute(name), value.doubleValue());
     }
 
+    /**
+     * Sets a boolean-valued nominal attribute, marking it missing when no value is available.
+     *
+     * @param instance WEKA instance to update
+     * @param instances dataset defining the attribute
+     * @param name attribute name
+     * @param value boolean value, or {@code null} to mark the attribute missing
+     */
     private static void setBoolean(DenseInstance instance, Instances instances, String name, Boolean value) {
         if (value == null) instance.setMissing(instances.attribute(name));
         else instance.setValue(instances.attribute(name), Boolean.toString(value));

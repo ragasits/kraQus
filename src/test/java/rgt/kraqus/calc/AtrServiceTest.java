@@ -4,6 +4,7 @@ import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import org.bson.BsonDocument;
@@ -53,6 +54,28 @@ class AtrServiceTest {
         });
 
         service.calculateAtr();
+    }
+
+    @Test
+    void initialAtrAveragesTheFourteenDistinctTrueRanges() {
+        List<CandleDTO> history = new ArrayList<>();
+        for (int tr = 1; tr <= 14; tr++) {
+            CandleDTO candle = new CandleDTO(new java.util.Date(tr));
+            candle.getAtr().setTr(BigDecimal.valueOf(tr));
+            history.add(candle);
+        }
+
+        BigDecimal atr = AtrService.calculateInitialAtr(history);
+
+        assertEquals(new BigDecimal("7.50"), atr);
+    }
+
+    @Test
+    void wilderAtrWeightsPreviousAtrByThirteenAndAddsCurrentTrueRange() {
+        BigDecimal atr = AtrService.calculateWilderAtr(new BigDecimal("7.5"), new BigDecimal("14"));
+
+        assertEquals(new BigDecimal("7.96"), atr);
+        assertEquals(new BigDecimal("1.01"), AtrService.calculateWilderAtr(BigDecimal.ONE, new BigDecimal("1.07")));
     }
 
     private static MyConfig withCollection(InvocationHandler handler) {

@@ -6,10 +6,10 @@ import static com.mongodb.client.model.Filters.lte;
 import static com.mongodb.client.model.Filters.ne;
 import com.mongodb.client.model.Sorts;
 import static com.mongodb.client.model.Updates.set;
-import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import rgt.kraqus.MyConfig;
@@ -20,6 +20,8 @@ import rgt.kraqus.MyConfig;
 @ApplicationScoped
 public class AtrService {
 
+    private static final int ATR_PERIOD = 14;
+    private static final int ATR_SCALE = 2;
     private static final String FLAG = "atr.calcAtr";
     private static final String STARTDATE = "startDate";
 
@@ -68,26 +70,22 @@ public class AtrService {
             this.calculateTr(candle);
 
             //Atr14
-            List<CandleDTO> avgList = config.getCandleColl()
-                    .find(lte(STARTDATE, candle.getStartDate()))
+            List<CandleDTO> atrHistory = config.getCandleColl()
+                    .find(and(eq("calcCandle", true), lte(STARTDATE, candle.getStartDate())))
                     .sort(Sorts.descending(STARTDATE))
-                    .limit(14)
+                    .limit(ATR_PERIOD + 1)
                     .into(new ArrayList<>());
 
-            BigDecimal atr = BigDecimal.ZERO;
-
-            if (avgList.size() < 14) {
-                atr = BigDecimal.ZERO;
-            } else if (avgList.size() == 14) {
-
-                BigDecimal sumTr = BigDecimal.ZERO;
-                for (CandleDTO candleDTO : avgList) {
-                    sumTr = sumTr.add(candle.getAtr().getTr());
-                }
-                atr = sumTr.divide(BigDecimal.valueOf(14));
-            } else if (avgList.size() > 14) {
-                CandleDTO prev = candleService.getPrev(candle.getStartDate());
-                atr = prev.getAtr().getAtr14().subtract(BigDecimal.valueOf(13)).add(candle.getAtr().getTr().subtract(BigDecimal.valueOf(14)));
+            BigDecimal atr;
+            if (atrHistory.size() < ATR_PERIOD) {
+                atr = BigDecimal.ZERO.setScale(ATR_SCALE);
+            } else if (atrHistory.size() == ATR_PERIOD) {
+                // Seed Wilder's ATR with the simple average of the first 14 true ranges.
+                atr = calculateInitialAtr(atrHistory);
+            } else {
+                // The query is descending and includes the current candle at index 0.
+                BigDecimal previousAtr = atrHistory.get(1).getAtr().getAtr14();
+                atr = calculateWilderAtr(previousAtr, candle.getAtr().getTr());
             }
 
             candle.getAtr().setAtr14(atr);
@@ -97,9 +95,35 @@ public class AtrService {
     }
 
     /**
+     * Seeds Wilder's ATR with the simple average of the first ATR_PERIOD true ranges.
+     *
+     * @param atrHistory the first complete ATR_PERIOD candles, each with calculated TR
+     * @return the initial ATR, rounded to two decimal places using HALF_UP
+     */
+    static BigDecimal calculateInitialAtr(List<CandleDTO> atrHistory) {
+        BigDecimal sumTr = BigDecimal.ZERO;
+        for (CandleDTO candle : atrHistory) {
+            sumTr = sumTr.add(candle.getAtr().getTr());
+        }
+        return sumTr.divide(BigDecimal.valueOf(ATR_PERIOD), ATR_SCALE, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Applies Wilder's recursive smoothing to the previous ATR and current true range.
+     *
+     * @param previousAtr the previous candle's ATR
+     * @param currentTr the current candle's true range
+     * @return the smoothed ATR, rounded to two decimal places using HALF_UP
+     */
+    static BigDecimal calculateWilderAtr(BigDecimal previousAtr, BigDecimal currentTr) {
+        BigDecimal weightedTr = previousAtr.multiply(BigDecimal.valueOf(ATR_PERIOD - 1)).add(currentTr);
+        return weightedTr.divide(BigDecimal.valueOf(ATR_PERIOD), ATR_SCALE, RoundingMode.HALF_UP);
+    }
+
+    /**
      * Calculates and saves the candle's True Range. Uses the largest of the
-     * high-low range and the absolute differences between the previous close
-     * and the current high or low. With no previous candle, uses the high-low range.
+     * high-low range and the absolute differences between the previous close and
+     * current high or low. With no previous candle, uses the high-low range.
      *
      * @param candle the candle whose True Range to calculate
      */
